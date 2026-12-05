@@ -1,0 +1,23 @@
+{
+  "name": "arch-swarm",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "packages/vscode-extension",
+    "packages/vscode-extension/webview-ui"
+  ],
+  "scripts": {
+    "build": "npm run build -w @arch-swarm/core && npm run build -w @arch-swarm/cli && npm run build -w arch-swarm-vscode",
+    "typecheck": "npm run build -w @arch-swarm/core && npm run typecheck -w @arch-swarm/core && npm run typecheck -w @arch-swarm/cli && npm run typecheck -w arch-swarm-vscode && npm run typecheck -w arch-swarm-webview",
+    "dev:webview": "npm run dev -w arch-swarm-webview"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.2.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

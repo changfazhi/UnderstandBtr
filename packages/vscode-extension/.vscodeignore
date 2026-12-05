@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+src/**
+node_modules/**
+webview-ui/src/**
+webview-ui/node_modules/**
+webview-ui/index.html
+webview-ui/package.json
+webview-ui/tsconfig.json
+webview-ui/vite.config.ts
+tsconfig.json
+esbuild.mjs
+**/*.ts
+**/*.tsx
+**/*.map
+*.vsix
