@@ -1,0 +1,119 @@
+# Arch Swarm PR Diff GitHub Action
+#
+# Example workflow (`.github/workflows/arch-swarm.yml`):
+#
+#   name: Architectural PR Diff
+#   on:
+#     pull_request:
+#       types: [opened, synchronize, reopened]
+#   permissions:
+#     contents: read
+#     pull-requests: write
+#   jobs:
+#     arch-diff:
+#       runs-on: ubuntu-latest
+#       steps:
+#         - uses: actions/checkout@v4
+#           with:
+#             fetch-depth: 0
+#         - uses: ./action
+#           with:
+#             provider: anthropic
+#             api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+#             github_token: ${{ secrets.GITHUB_TOKEN }}
+
+name: 'Arch Swarm PR Diff'
+description: 'Compute base..head architectural diffs and post or update a sticky Mermaid diagram comment on Pull Requests.'
+
+inputs:
+  provider:
+    description: 'LLM provider for architectural analysis (openai, anthropic, or google).'
+    required: false
+    default: 'anthropic'
+  api_key:
+    description: 'BYOK API key for the selected LLM provider. If omitted, runs a deterministic structural diff.'
+    required: false
+    default: ''
+  github_token:
+    description: 'GitHub token with pull-requests: write permission for posting the sticky PR comment.'
+    required: false
+    default: '${{ github.token }}'
+  base_ref:
+    description: 'Base git ref or commit SHA for the architectural diff.'
+    required: false
+    default: '${{ github.event.pull_request.base.sha }}'
+  head_ref:
+    description: 'Head git ref or commit SHA for the architectural diff.'
+    required: false
+    default: '${{ github.event.pull_request.head.sha }}'
+  cache_key_prefix:
+    description: 'Prefix for the GitHub Actions cache key storing `.arch-swarm-cache.json`.'
+    required: false
+    default: 'arch-swarm-graph'
+
+outputs:
+  markdown_path:
+    description: 'Path to the generated PR comment Markdown file.'
+    value: '${{ steps.run-diff.outputs.markdown_path }}'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Restore Arch Swarm graph cache
+      uses: actions/cache@v4
+      with:
+        path: .arch-swarm-cache.json
+        key: ${{ inputs.cache_key_prefix }}-${{ github.base_ref }}-${{ inputs.base_ref }}
+        restore-keys: |
+          ${{ inputs.cache_key_prefix }}-${{ github.base_ref }}-
+          ${{ inputs.cache_key_prefix }}-
+
+    - name: Build Arch Swarm CLI
+      shell: bash
+      run: |
+        REPO_ROOT="${{ github.action_path }}/.."
+        if [ ! -f "${REPO_ROOT}/packages/cli/dist/index.js" ]; then
+          cd "${REPO_ROOT}"
+          npm ci || npm install
+          npm run build -w @arch-swarm/core
+          npm run build -w @arch-swarm/cli
+        fi
+
+    - name: Run Arch Swarm PR diff
+      id: run-diff
+      shell: bash
+      env:
+        ARCH_SWARM_PROVIDER: ${{ inputs.provider }}
+        ARCH_SWARM_API_KEY: ${{ inputs.api_key }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        case "${ARCH_SWARM_PROVIDER}" in
+          openai)
+            export OPENAI_API_KEY="${ARCH_SWARM_API_KEY}"
+            ;;
+          anthropic)
+            export ANTHROPIC_API_KEY="${ARCH_SWARM_API_KEY}"
+            ;;
+          google)
+            export GEMINI_API_KEY="${ARCH_SWARM_API_KEY}"
+            ;;
+        esac
+
+        MARKDOWN_OUT=".arch-swarm-diff.md"
+        node "${{ github.action_path }}/../packages/cli/dist/index.js" diff \
+          --base "${{ inputs.base_ref }}" \
+          --head "${{ inputs.head_ref }}" \
+          --cwd "${{ github.workspace }}" \
+          --provider "${ARCH_SWARM_PROVIDER}" \
+          --cache-file ".arch-swarm-cache.json" \
+          --markdown-out "${MARKDOWN_OUT}" \
+          --post-pr
+
+        echo "markdown_path=${MARKDOWN_OUT}" >> "${GITHUB_OUTPUT}"

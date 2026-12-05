@@ -1,0 +1,19 @@
+{
+  "name": "@arch-swarm/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "arch-swarm": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@arch-swarm/core": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.2"
+  }
+}

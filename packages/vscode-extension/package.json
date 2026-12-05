@@ -1,0 +1,67 @@
+{
+  "name": "arch-swarm-vscode",
+  "displayName": "Arch Swarm",
+  "description": "Interactive multi-level codebase architecture visualization and code inspection powered by BYOK LLM swarms.",
+  "version": "0.1.0",
+  "publisher": "arch-swarm",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:archSwarm.openDiagram",
+    "onCommand:archSwarm.analyzeCodebase",
+    "onCommand:archSwarm.startQuiz",
+    "onCommand:archSwarm.compareBranchDiff",
+    "onCommand:archSwarm.configureApiKey",
+    "onCommand:archSwarm.selectProvider"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "archSwarm.openDiagram",
+        "title": "Arch Swarm: Open Architecture Diagram"
+      },
+      {
+        "command": "archSwarm.analyzeCodebase",
+        "title": "Arch Swarm: Analyze Codebase"
+      },
+      {
+        "command": "archSwarm.startQuiz",
+        "title": "Arch Swarm: Start Architecture Quiz"
+      },
+      {
+        "command": "archSwarm.compareBranchDiff",
+        "title": "Arch Swarm: Compare Branch / PR Architecture"
+      },
+      {
+        "command": "archSwarm.configureApiKey",
+        "title": "Arch Swarm: Configure LLM API Key"
+      },
+      {
+        "command": "archSwarm.selectProvider",
+        "title": "Arch Swarm: Select Active LLM Provider"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "npm run build:ext && npm run build -w arch-swarm-webview",
+    "build:ext": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "package:vsix": "npx --yes @vscode/vsce package --no-dependencies --allow-missing-repository -o arch-swarm.vsix"
+  },
+  "dependencies": {
+    "@arch-swarm/core": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}
