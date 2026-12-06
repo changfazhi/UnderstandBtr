@@ -1,6 +1,7 @@
 import * as crypto from 'node:crypto';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { startClaudeCodeBuild } from './agentBuild';
 import {
   computeGraphDiff,
   createSampleGraph,
@@ -50,6 +51,7 @@ export class ArchPanel {
   private isWebviewReady = false;
   private pendingAction: PendingAction | undefined;
   private disposed = false;
+  private agentBuildWatcher: vscode.FileSystemWatcher | undefined;
 
   public static createOrShow(
     extensionUri: vscode.Uri,
@@ -175,29 +177,80 @@ export class ArchPanel {
       return;
     }
     if (this.disposed) return;
+    await this.applySharedGraph(
+      workspaceRoot,
+      newer,
+      byAgent ? 'Loaded the diagram built by your coding agent.' : 'Loaded the newer diagram from .arch-swarm/.'
+    );
+  }
 
+  /** Show a diagram from `.arch-swarm/graph.json` and keep a private copy of it. */
+  private async applySharedGraph(workspaceRoot: string, graph: CodebaseGraph, toast: string): Promise<void> {
     // Keep it privately as well (it is already in .arch-swarm/, so no need to share again).
-    await this.graphStore.saveGraph(workspaceRoot, newer);
-    this.currentGraph = newer;
+    await this.graphStore.saveGraph(workspaceRoot, graph);
+    this.currentGraph = graph;
     this.lastChangedFiles = [];
     await this.postMessage({
       type: 'init',
-      graph: newer,
+      graph,
       configuredProviders: await this.secrets.getConfiguredProviders(),
       activeProvider: this.secrets.getActiveProvider(),
       workspaceName: this.getWorkspaceName()
     });
-    await this.checkAndPostStaleStatus(workspaceRoot, newer);
+    await this.checkAndPostStaleStatus(workspaceRoot, graph);
+    await this.postMessage({ type: 'toast', level: 'info', message: toast });
+  }
+
+  /**
+   * Build or refresh the diagram with Claude Code (no API key). Starts Claude Code in a
+   * terminal, then loads `.arch-swarm/graph.json` as soon as Claude Code saves it.
+   */
+  public async buildWithClaudeCode(mode: 'build' | 'refresh' = 'build'): Promise<void> {
+    const workspaceRoot = this.getWorkspaceRoot();
+    if (!workspaceRoot) {
+      await this.postMessage({ type: 'toast', level: 'error', message: 'Open a workspace folder first.' });
+      return;
+    }
+    const started = await startClaudeCodeBuild(workspaceRoot, mode);
+    if (!started || this.disposed) return;
+
+    this.agentBuildWatcher?.dispose();
+    const watcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(workspaceRoot, '.arch-swarm/graph.json')
+    );
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      if (debounce) clearTimeout(debounce);
+      clearTimeout(expiry);
+      watcher.dispose();
+      if (this.agentBuildWatcher === watcher) this.agentBuildWatcher = undefined;
+    };
+    const onSaved = () => {
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(async () => {
+        const graph = await this.graphStore.loadSharedGraph(workspaceRoot);
+        if (!graph || this.disposed) return;
+        stop();
+        await this.applySharedGraph(workspaceRoot, graph, 'Loaded the diagram Claude Code just built.');
+      }, 750);
+    };
+    // Stop waiting after an hour; a later save still offers to load on the next open.
+    const expiry = setTimeout(stop, 60 * 60 * 1000);
+    watcher.onDidCreate(onSaved);
+    watcher.onDidChange(onSaved);
+    this.agentBuildWatcher = watcher;
+
     await this.postMessage({
       type: 'toast',
       level: 'info',
-      message: byAgent ? 'Loaded the diagram built by your coding agent.' : 'Loaded the newer diagram from .arch-swarm/.'
+      message: 'Claude Code is working in the terminal below. The diagram appears here when it is saved.'
     });
   }
 
   public dispose(): void {
     this.disposed = true;
     this.cancelActiveSwarm();
+    this.agentBuildWatcher?.dispose();
     ArchPanel.currentPanel = undefined;
     this.panel.dispose();
 
@@ -329,6 +382,11 @@ export class ArchPanel {
 
       case 'refresh_analysis': {
         await this.refreshAnalysis();
+        return;
+      }
+
+      case 'build_with_claude_code': {
+        await this.buildWithClaudeCode(message.mode ?? 'build');
         return;
       }
 
@@ -518,6 +576,13 @@ export class ArchPanel {
       this.currentGraph ?? (await this.graphStore.loadGraph(workspaceRoot));
     if (!existingGraph) {
       await this.runAnalysis();
+      return;
+    }
+
+    // A diagram Claude Code built is refreshed by Claude Code too, unless an API key is set up.
+    const hasKey = (await this.secrets.getConfiguredProviders()).includes(this.secrets.getActiveProvider());
+    if (existingGraph.generatedBy === 'agent' && !hasKey) {
+      await this.buildWithClaudeCode('refresh');
       return;
     }
 

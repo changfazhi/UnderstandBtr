@@ -31,6 +31,7 @@ export type WebviewToExtensionMessage =
   | { type: 'run_analysis' }
   | { type: 'cancel_analysis' }
   | { type: 'refresh_analysis' }
+  | { type: 'build_with_claude_code'; mode?: 'build' | 'refresh' }
   | { type: 'start_quiz'; count?: number; focusSubsystemId?: string }
   | { type: 'save_quiz_mastery'; mastery: QuizMasteryMap }
   | { type: 'compare_pr_diff'; baseRef?: string; headRef?: string }

@@ -7,7 +7,7 @@
     "color": "#16191e",
     "theme": "dark"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "changfazhi",
   "author": "changfazhi",
   "license": "MIT",
@@ -42,6 +42,7 @@
   "activationEvents": [
     "onCommand:archSwarm.openDiagram",
     "onCommand:archSwarm.analyzeCodebase",
+    "onCommand:archSwarm.buildWithClaudeCode",
     "onCommand:archSwarm.startQuiz",
     "onCommand:archSwarm.compareBranchDiff",
     "onCommand:archSwarm.configureApiKey",
@@ -58,6 +59,10 @@
       {
         "command": "archSwarm.analyzeCodebase",
         "title": "UnderstandBtr: Analyze Codebase"
+      },
+      {
+        "command": "archSwarm.buildWithClaudeCode",
+        "title": "UnderstandBtr: Build Diagram with Claude Code (no API key)"
       },
       {
         "command": "archSwarm.startQuiz",

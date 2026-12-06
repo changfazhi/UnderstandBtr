@@ -41,6 +41,7 @@ export interface TopBarProps {
   onSelectProvider: (provider: LlmProvider) => void;
   onConfigureApiKey: () => void;
   onRunAnalysis: () => void;
+  onBuildWithClaudeCode: () => void;
   onRefreshAnalysis: () => void;
   onStartQuiz: () => void;
   onToggleMastery: () => void;
@@ -67,6 +68,7 @@ export function TopBar({
   onSelectProvider,
   onConfigureApiKey,
   onRunAnalysis,
+  onBuildWithClaudeCode,
   onRefreshAnalysis,
   onStartQuiz,
   onToggleMastery,
@@ -201,10 +203,21 @@ export function TopBar({
 
         <button
           type="button"
-          className="btn btn-primary"
+          className={`btn ${isConfigured ? 'btn-secondary' : 'btn-primary'}`}
+          onClick={onBuildWithClaudeCode}
+          disabled={isAnalyzing}
+          title="Build the diagram with Claude Code in the terminal. Uses your Claude plan; no API key needed."
+        >
+          <Bot size={13} />
+          Build with Claude Code
+        </button>
+
+        <button
+          type="button"
+          className={`btn ${isConfigured ? 'btn-primary' : 'btn-secondary'}`}
           onClick={onRunAnalysis}
           disabled={isAnalyzing}
-          title="Run live multi-agent codebase analysis"
+          title="Build the diagram here in VS Code with your own API key"
         >
           {isAnalyzing ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
           {isAnalyzing ? 'Analyzing...' : 'Analyze Codebase'}
