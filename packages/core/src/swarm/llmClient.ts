@@ -6,6 +6,15 @@ import type { LlmProvider } from '../types/graph.js';
 
 export type ModelTier = 'fast' | 'strong';
 
+/**
+ * Optional per-tier model ID overrides (e.g. from user settings).
+ * Empty or whitespace-only values fall back to the built-in defaults.
+ */
+export interface ModelOverrides {
+  strong?: string;
+  fast?: string;
+}
+
 export interface TokenUsage {
   inputTokens: number;
   outputTokens: number;
@@ -13,24 +22,37 @@ export interface TokenUsage {
 
 const MODEL_MAP: Record<LlmProvider, Record<ModelTier, string>> = {
   openai: {
-    fast: 'gpt-4o-mini',
-    strong: 'gpt-4o'
+    fast: 'gpt-6-luna',
+    strong: 'gpt-6.2-astra'
   },
   anthropic: {
-    fast: 'claude-3-5-haiku-latest',
-    strong: 'claude-3-5-sonnet-latest'
+    fast: 'claude-haiku-5-5',
+    strong: 'claude-opus-5-5'
   },
   google: {
-    fast: 'gemini-2.0-flash',
-    strong: 'gemini-2.5-pro'
+    fast: 'gemini-4-hydrogen',
+    strong: 'gemini-4-carbon'
   }
 };
 
 /**
- * Returns the model identifier for a given BYOK provider and capability tier.
+ * Returns the built-in default model identifier for a given BYOK provider and capability tier.
  */
-export function getModelId(provider: LlmProvider, tier: ModelTier): string {
+export function getDefaultModelId(provider: LlmProvider, tier: ModelTier): string {
   return MODEL_MAP[provider][tier];
+}
+
+/**
+ * Returns the model identifier for a given BYOK provider and capability tier,
+ * honouring a non-empty override when one is supplied.
+ */
+export function getModelId(
+  provider: LlmProvider,
+  tier: ModelTier,
+  overrides?: ModelOverrides
+): string {
+  const override = overrides?.[tier]?.trim();
+  return override ? override : getDefaultModelId(provider, tier);
 }
 
 /**
@@ -40,14 +62,15 @@ export function getModelId(provider: LlmProvider, tier: ModelTier): string {
 export function getLanguageModel(
   provider: LlmProvider,
   apiKey: string,
-  tier: ModelTier
+  tier: ModelTier,
+  overrides?: ModelOverrides
 ): LanguageModel {
   const trimmedKey = apiKey.trim();
   if (!trimmedKey) {
     throw new Error(`Missing API key for provider "${provider}".`);
   }
 
-  const modelId = getModelId(provider, tier);
+  const modelId = getModelId(provider, tier, overrides);
 
   switch (provider) {
     case 'openai': {
