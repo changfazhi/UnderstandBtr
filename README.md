@@ -5,7 +5,7 @@ AI-powered codebase architecture mapper, interactive code inspector, tracing qui
 ## Monorepo Structure
 
 - `packages/core` (`@arch-swarm/core`): Shared types, swarm engine, graph differ, and Mermaid renderer (zero IDE dependencies).
-- `packages/vscode-extension` (`arch-swarm-vscode`): VS Code / Cursor extension host + React Flow / ELKjs / Shiki webview UI.
+- `packages/vscode-extension` (`arch-swarm`, published as `changfazhi.arch-swarm`): VS Code / Cursor extension host + React Flow / ELKjs / Shiki webview UI.
 - `packages/cli` (`@arch-swarm/cli`): CLI & GitHub Action runner for automated PR diagram diffs.
 
 ## Quick Start

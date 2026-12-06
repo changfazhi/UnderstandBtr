@@ -12,6 +12,8 @@ import {
   runCodebaseSwarm,
   type CodebaseGraph,
   type ExtensionToWebviewMessage,
+  type LlmProvider,
+  type ModelOverrides,
   type WebviewToExtensionMessage
 } from '@arch-swarm/core';
 import { openAnchorInEditor, resolveAnchorUri, resolveCodeSnippets } from './editorBridge';
@@ -20,6 +22,18 @@ import type { GraphStore } from './graphStore';
 import type { SecretKeyManager } from './secrets';
 
 type PendingAction = 'analyze' | 'quiz' | 'diff';
+
+/**
+ * Reads the user's optional per-provider model overrides from settings
+ * (`archSwarm.models.<provider>.strong` / `.fast`). Empty values mean "use built-in default".
+ */
+function getModelOverrides(provider: LlmProvider): ModelOverrides {
+  const config = vscode.workspace.getConfiguration('archSwarm.models');
+  return {
+    strong: config.get<string>(`${provider}.strong`, '').trim() || undefined,
+    fast: config.get<string>(`${provider}.fast`, '').trim() || undefined
+  };
+}
 
 export class ArchPanel {
   public static currentPanel: ArchPanel | undefined;
@@ -394,6 +408,7 @@ export class ArchPanel {
         workspaceRoot,
         provider: creds.provider,
         apiKey: creds.apiKey,
+        models: getModelOverrides(creds.provider),
         abortSignal: controller.signal,
         onEvent: (event) => {
           if (!this.disposed) {
@@ -406,6 +421,7 @@ export class ArchPanel {
         this.currentGraph = graph;
         this.lastChangedFiles = [];
         await this.graphStore.saveGraph(workspaceRoot, graph);
+        void this.graphStore.shareGraph(workspaceRoot, graph);
         await this.postMessage({
           type: 'stale_status',
           isStale: false,
@@ -477,6 +493,7 @@ export class ArchPanel {
         changedFiles,
         provider: creds.provider,
         apiKey: creds.apiKey,
+        models: getModelOverrides(creds.provider),
         abortSignal: controller.signal,
         onEvent: (event) => {
           if (!this.disposed) {
@@ -489,6 +506,7 @@ export class ArchPanel {
         this.currentGraph = updatedGraph;
         this.lastChangedFiles = [];
         await this.graphStore.saveGraph(workspaceRoot, updatedGraph);
+        void this.graphStore.shareGraph(workspaceRoot, updatedGraph);
         await this.postMessage({
           type: 'stale_status',
           isStale: false,
@@ -525,6 +543,7 @@ export class ArchPanel {
         workspaceRoot,
         provider: apiKey ? activeProvider : undefined,
         apiKey,
+        models: getModelOverrides(activeProvider),
         count,
         focusSubsystemId
       });
@@ -610,6 +629,7 @@ export class ArchPanel {
         headRef,
         provider: apiKey ? activeProvider : undefined,
         apiKey,
+        models: getModelOverrides(activeProvider),
         abortSignal: controller.signal,
         onEvent: (event) => {
           if (!this.disposed) {

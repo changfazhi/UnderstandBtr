@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (pre-release)
+
+First public release, on Open VSX.
+
+- Multi-agent architecture analysis (Cartographer, Explorers, Synthesizer) with live diagram updates.
+- Verified code anchors, incremental refresh, architecture quiz, and branch / PR architecture diff.
+- Bring-your-own-key for Anthropic, OpenAI and Google Gemini.
+- Default models updated to `claude-opus-5-5` / `claude-haiku-5-5`, `gpt-6.2-astra` / `gpt-6-luna`, and `gemini-4-carbon` / `gemini-4-hydrogen`. The previous Gemini default had been shut down by Google.
+- New settings `archSwarm.models.<provider>.strong` / `.fast` to choose your own models.
+- Optional `.arch-swarm/graph.json` export for the Arch Swarm MCP server, so coding agents can read the diagram.

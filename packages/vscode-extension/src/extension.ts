@@ -56,8 +56,33 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   );
 
+  const shareWithAgentsCmd = vscode.commands.registerCommand(
+    'archSwarm.shareWithAgents',
+    async () => {
+      const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      if (!workspaceRoot) {
+        void vscode.window.showErrorMessage('Open a workspace folder first.');
+        return;
+      }
+      const graph = await graphStore.loadGraph(workspaceRoot);
+      if (!graph) {
+        void vscode.window.showInformationMessage(
+          'No diagram yet for this workspace. Run "Arch Swarm: Analyze Codebase" first.'
+        );
+        return;
+      }
+      const result = await graphStore.shareGraph(workspaceRoot, graph);
+      if (result === 'written') {
+        void vscode.window.showInformationMessage(
+          'Saved .arch-swarm/graph.json. Coding agents with the Arch Swarm MCP server can now read it.'
+        );
+      }
+    }
+  );
+
   context.subscriptions.push(
     gitContentProvider,
+    shareWithAgentsCmd,
     openDiagramCmd,
     analyzeCodebaseCmd,
     startQuizCmd,

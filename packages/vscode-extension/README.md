@@ -1,0 +1,55 @@
+# Arch Swarm
+
+**See how a codebase fits together.** Arch Swarm uses a small team of AI agents to map your project into an interactive architecture diagram. You can click any box to jump to the real code behind it, quiz yourself on how requests flow, and see how a branch or PR changes the architecture.
+
+Works in VS Code, Cursor, Antigravity, Windsurf and VSCodium.
+
+> **Pre-release.** Expect rough edges, and please [report issues](https://github.com/changfazhi/UnderstandBtr/issues).
+
+## What it does
+
+- **Architecture diagram:** subsystems (UI, API, services, data, infra) and their components, with the connections between them. The diagram fills in live as the agents work.
+- **Code anchors:** every box and connection points to real files and line ranges. Anchors are checked against your files, so you never get sent to code that doesn't exist.
+- **Incremental refresh:** after you change code, only the affected subsystems are re-analysed.
+- **Architecture quiz:** "where does X happen?", "put these steps in order", "what breaks if this changes?", "which component is this snippet from?". Scores are tracked per subsystem.
+- **Branch / PR diff:** compare two git refs and see which components were added, changed or removed.
+- **Use with coding agents:** share the diagram with Claude Code, Codex, Cursor or Antigravity through the Arch Swarm MCP server ([setup](https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme)).
+
+## Getting started
+
+1. Run **Arch Swarm: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. Keys are stored in your editor's secure storage.
+2. Run **Arch Swarm: Analyze Codebase**.
+3. Click any box to open its code, or use the toolbar for the quiz and PR diff.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| Arch Swarm: Open Architecture Diagram | Open the diagram panel |
+| Arch Swarm: Analyze Codebase | Run the agents on the open workspace |
+| Arch Swarm: Start Architecture Quiz | Quiz yourself on this codebase |
+| Arch Swarm: Compare Branch / PR Architecture | Diff the architecture between two git refs |
+| Arch Swarm: Configure LLM API Key | Add or replace a provider key |
+| Arch Swarm: Select Active LLM Provider | Switch between configured providers |
+| Arch Swarm: Share Diagram with Coding Agents | Save the diagram to `.arch-swarm/graph.json` for the MCP server |
+
+## Settings
+
+By default Arch Swarm uses a flagship model for planning and a small, fast model for exploring. You can override either per provider:
+
+| Setting | Default when empty |
+|---|---|
+| `archSwarm.models.anthropic.strong` / `.fast` | `claude-opus-5-5` / `claude-haiku-5-5` |
+| `archSwarm.models.openai.strong` / `.fast` | `gpt-6.2-astra` / `gpt-6-luna` |
+| `archSwarm.models.google.strong` / `.fast` | `gemini-4-carbon` / `gemini-4-hydrogen` |
+
+## Your data
+
+- **Analysis sends parts of your source code to the LLM provider you choose**, using your own API key. Nothing goes to any other server. Don't run it on code you aren't allowed to share with that provider.
+- Diagrams and quiz scores are stored locally.
+- The diagram is only written into your project (`.arch-swarm/graph.json`) if you agree. In git projects, Arch Swarm offers to add `.arch-swarm/` to `.gitignore` first.
+
+## Links
+
+- Source and issues: https://github.com/changfazhi/UnderstandBtr
+- License: MIT

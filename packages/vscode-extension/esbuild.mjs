@@ -19,7 +19,7 @@ async function main() {
   if (watch) {
     const ctx = await esbuild.context(buildOptions);
     await ctx.watch();
-    console.log('[arch-swarm-vscode] watching for changes...');
+    console.log('[arch-swarm] watching for changes...');
   } else {
     await esbuild.build(buildOptions);
   }
