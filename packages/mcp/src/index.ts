@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { installReport, installSkill, SKILL_NAME } from './install.js';
+import { installReport, installSkills } from './install.js';
 import { ViewerServer } from './viewer.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -39,8 +39,9 @@ writes are .arch-swarm/graph.json (+ graph.prev.json backup) and, if you agree, 
 Usage:
   npx -y @changfazhi/arch-swarm-mcp [--root <project-dir>]          start the MCP server (stdio)
   npx -y @changfazhi/arch-swarm-mcp install-skill [--root <dir>] [--force]
-      install the arch-swarm-analyze skill into the project, so Claude Code, Codex,
-      Cursor and Antigravity can build the diagram themselves (no API key needed)
+      install the arch-swarm-analyze and arch-swarm-quiz skills into the project, so
+      Claude Code, Codex, Cursor and Antigravity can build the diagram and quiz you
+      (no API key needed)
 
 Options:
   --force        install-skill: overwrite an existing copy that differs
@@ -459,9 +460,9 @@ function runInstallSkill(args: Args): void {
       // not a git repo: use the current folder
     }
   }
-  // dist/index.js -> <package>/skill/arch-swarm-analyze
-  const sourceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skill', SKILL_NAME);
-  installSkill({ root, sourceDir, force: args.force })
+  // dist/index.js -> <package>/skill/<each skill>
+  const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skill');
+  installSkills({ root, sourceRoot, force: args.force })
     .then((res) => process.stdout.write(`${installReport(res)}\n`))
     .catch((err) => {
       process.stderr.write(`install-skill failed: ${err instanceof Error ? err.message : String(err)}\n`);
