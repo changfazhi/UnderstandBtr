@@ -1,6 +1,6 @@
 {
   "name": "@changfazhi/arch-swarm-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "MCP server that lets coding agents (Claude Code, Codex, Cursor, Antigravity) query and build an UnderstandBtr architecture diagram. No API key needed.",
   "type": "module",
   "bin": {

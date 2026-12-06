@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- The out-of-date notice is now a band under the top bar, so it never covers the toolbar.
+- On narrow panels the toolbar buttons show icons only (names stay in the tooltips), and long project names shorten instead of pushing into other items.
+
 ## 0.2.2
 
 - **Esc** goes back to the system overview from inside a subsystem (it closes the code panel first, if one is open).
