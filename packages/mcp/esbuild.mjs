@@ -36,6 +36,6 @@ await esbuild.build({
 // Separate bundle of the pure query layer, used by the tests.
 await esbuild.build({
   ...common,
-  entryPoints: ['src/queries.ts', 'src/workspace.ts'],
+  entryPoints: ['src/queries.ts', 'src/workspace.ts', 'src/save.ts'],
   outdir: 'dist/test-lib'
 });
