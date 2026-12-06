@@ -113,6 +113,7 @@ export class SharedGraphWriter {
     const dirUri = vscode.Uri.joinPath(vscode.Uri.file(workspaceRoot), SHARED_DIR);
     await vscode.workspace.fs.createDirectory(dirUri);
     const fileUri = vscode.Uri.joinPath(dirUri, SHARED_FILE);
-    await vscode.workspace.fs.writeFile(fileUri, encoder.encode(JSON.stringify(graph, null, 2)));
+    const stamped: CodebaseGraph = { ...graph, generatedBy: graph.generatedBy ?? 'extension' };
+    await vscode.workspace.fs.writeFile(fileUri, encoder.encode(JSON.stringify(stamped, null, 2)));
   }
 }
