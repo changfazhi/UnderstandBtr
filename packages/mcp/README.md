@@ -1,6 +1,10 @@
 # Arch Swarm MCP server
 
-Lets coding agents (**Claude Code, Codex, Cursor, Antigravity**) **build** and **query** an Arch Swarm architecture diagram of your project. Your agent can ask *"what depends on the payments service, and where is it in the code?"* instead of searching through files.
+Lets coding agents (**Claude Code, Codex, Cursor, Antigravity**) **build** and **query** an Arch Swarm architecture diagram of your project. When your agent builds it, the diagram **opens in your browser as an interactive map**:
+- click a component to see its code highlighted, then open it in your editor
+- ask your agent to quiz you on it
+
+Your agent can also ask *"what depends on the payments service, and where is it in the code?"* instead of searching through files.
 
 - **No API key.** The server never calls an LLM. When your agent builds the diagram, it uses your existing Claude Code, Codex, Cursor or Antigravity plan.
 - **Writes only its own files.** It writes `.arch-swarm/graph.json` (keeping the previous one as `graph.prev.json`), and adds `.arch-swarm/` to `.gitignore` only if you say yes.
@@ -44,13 +48,23 @@ args = ["-y", "@changfazhi/arch-swarm-mcp"]
 ```sh
 npx -y @changfazhi/arch-swarm-mcp install-skill
 ```
-This installs the `arch-swarm-analyze` skill into your project: `.agents/skills/` for Codex, Cursor and Antigravity, and `.claude/skills/` for Claude Code. Restart your agent and ask:
+This installs two skills into your project, `arch-swarm-analyze` (build/refresh) and `arch-swarm-quiz`: in `.agents/skills/` for Codex, Cursor and Antigravity, and in `.claude/skills/` for Claude Code. Restart your agent and ask:
 > Build the Arch Swarm diagram for this project.
 
-Later, after code changes:
+The first time, your agent will ask whether to add `.arch-swarm/` to `.gitignore`. When it saves, **the interactive diagram opens in your browser**.
+- Double-click a subsystem to see its components.
+- Click any box to see its code with the relevant lines highlighted. **Open in editor** jumps there in VS Code, Cursor or Antigravity; pick which one at the top right.
+- **Quiz me on this** copies a prompt. Paste it into your agent and it quizzes you on that component one question at a time, checking your answers against the code.
+
+After code changes:
 > Refresh the Arch Swarm diagram.
 
-The first time, your agent will ask whether to add `.arch-swarm/` to `.gitignore`. Building reads a fair amount of code, so on large projects it uses a noticeable share of your plan's usage.
+If the diagram tab is still open, it redraws by itself.
+
+Good to know:
+- The diagram page is served from your own machine only (127.0.0.1, protected by a token in the link). It works while your agent session is running.
+- Set `ARCH_SWARM_NO_BROWSER=1` to stop the tab opening automatically; your agent still gives you the link.
+- Building reads a fair amount of code, so on large projects it uses a noticeable share of your plan's usage.
 
 **B. Use the Arch Swarm editor extension (your own API key):**
 1. Install **Arch Swarm** in Cursor, Antigravity, Windsurf or VSCodium (search "Arch Swarm"). In VS Code, install the `.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases).

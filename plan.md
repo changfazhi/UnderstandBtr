@@ -14,8 +14,22 @@ All phases ship together in `v0.1.0`, released automatically when a version tag 
 - Phase 3 (§5d–§5g) is implemented and pushed: the skill, `save_architecture`, `install-skill`, and the extension's "Load it?" prompt. There are now 22 MCP tests.
 - The skill uses the extension's own limits: 4–8 subsystems, 2–5 components each, and connections only subsystem↔subsystem or between components of the same subsystem.
 - `save_architecture` also takes an optional `projectRoot`. If the server can't tell which project to save into, it asks for it instead of guessing.
-- **Phase 4 (§5h–§5k) is planned, not built** (added 6 Dec after your first test in Claude Code).
-- Still to do before tagging `v0.1.0`: build Phase 4, smoke tests with your API keys and agents (§9a–9d), your first npm publish.
+- **Phase 4 (§5h–§5k) is implemented and pushed.** It was checked in a real (headless) browser:
+  - the diagram renders
+  - drilling into a subsystem works
+  - clicking a component shows its code with the right lines highlighted
+  - "Quiz me on this" copies the prompt
+  - a second save redraws the open tab
+- Fixes found on the way:
+  - double-spaced code in the drawer (this also affected the extension)
+  - an encoded `..` could fetch the raw page HTML without the token
+  - refreshes re-asked the `.gitignore` question every time (the answer is now remembered for the agent session)
+- 29 MCP tests. The npm package is **2.4 MB to download, 12 MB unpacked**, mostly syntax-highlighting grammars.
+- Not yet checked on a real Mac:
+  - the tab opening automatically
+  - "Open in editor" launching your editor
+  - Antigravity's command-line name and link format
+- Still to do before tagging `v0.1.0`: smoke tests (§9a–9d), your first npm publish.
 
 ---
 
