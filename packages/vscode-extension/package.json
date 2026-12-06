@@ -1,9 +1,21 @@
 {
-  "name": "arch-swarm-vscode",
+  "name": "arch-swarm",
   "displayName": "Arch Swarm",
   "description": "Interactive multi-level codebase architecture visualization and code inspection powered by BYOK LLM swarms.",
   "version": "0.1.0",
-  "publisher": "arch-swarm",
+  "publisher": "changfazhi",
+  "author": "changfazhi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/changfazhi/UnderstandBtr.git",
+    "directory": "packages/vscode-extension"
+  },
+  "homepage": "https://github.com/changfazhi/UnderstandBtr#readme",
+  "bugs": {
+    "url": "https://github.com/changfazhi/UnderstandBtr/issues"
+  },
+  "pricing": "Free",
   "private": true,
   "engines": {
     "vscode": "^1.85.0"
@@ -12,13 +24,24 @@
     "Visualization",
     "Other"
   ],
+  "keywords": [
+    "architecture",
+    "diagram",
+    "codebase",
+    "visualization",
+    "ai",
+    "llm",
+    "mcp",
+    "onboarding"
+  ],
   "activationEvents": [
     "onCommand:archSwarm.openDiagram",
     "onCommand:archSwarm.analyzeCodebase",
     "onCommand:archSwarm.startQuiz",
     "onCommand:archSwarm.compareBranchDiff",
     "onCommand:archSwarm.configureApiKey",
-    "onCommand:archSwarm.selectProvider"
+    "onCommand:archSwarm.selectProvider",
+    "onCommand:archSwarm.shareWithAgents"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -46,14 +69,53 @@
       {
         "command": "archSwarm.selectProvider",
         "title": "Arch Swarm: Select Active LLM Provider"
+      },
+      {
+        "command": "archSwarm.shareWithAgents",
+        "title": "Arch Swarm: Share Diagram with Coding Agents"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Arch Swarm",
+      "properties": {
+        "archSwarm.models.anthropic.strong": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Anthropic model ID for planning and synthesis (Cartographer, Synthesizer). Leave empty to use the built-in default (currently `claude-opus-5-5`)."
+        },
+        "archSwarm.models.anthropic.fast": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Anthropic model ID for Explorers, quizzes and PR diff summaries. Leave empty to use the built-in default (currently `claude-haiku-5-5`)."
+        },
+        "archSwarm.models.openai.strong": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "OpenAI model ID for planning and synthesis (Cartographer, Synthesizer). Leave empty to use the built-in default (currently `gpt-6.2-astra`)."
+        },
+        "archSwarm.models.openai.fast": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "OpenAI model ID for Explorers, quizzes and PR diff summaries. Leave empty to use the built-in default (currently `gpt-6-luna`)."
+        },
+        "archSwarm.models.google.strong": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Google Gemini model ID for planning and synthesis (Cartographer, Synthesizer). Leave empty to use the built-in default (currently `gemini-4-carbon`)."
+        },
+        "archSwarm.models.google.fast": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Google Gemini model ID for Explorers, quizzes and PR diff summaries. Leave empty to use the built-in default (currently `gemini-4-hydrogen`)."
+        }
+      }
+    }
   },
   "scripts": {
     "build": "npm run build:ext && npm run build -w arch-swarm-webview",
     "build:ext": "node esbuild.mjs",
     "typecheck": "tsc --noEmit",
-    "package:vsix": "npx --yes @vscode/vsce package --no-dependencies --allow-missing-repository -o arch-swarm.vsix"
+    "package:vsix": "vsce package --no-dependencies -o arch-swarm.vsix"
   },
   "dependencies": {
     "@arch-swarm/core": "0.1.0"

@@ -1,12 +1,14 @@
 import * as crypto from 'node:crypto';
 import * as vscode from 'vscode';
 import type { CodebaseGraph, QuizMasteryMap } from '@arch-swarm/core';
+import { SharedGraphWriter, type ShareResult } from './sharedGraph';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8');
 
 export class GraphStore {
   private readonly storageDir: vscode.Uri;
+  private readonly sharedWriter = new SharedGraphWriter();
 
   constructor(context: vscode.ExtensionContext) {
     this.storageDir = vscode.Uri.joinPath(context.globalStorageUri, 'workspaces');
@@ -45,6 +47,14 @@ export class GraphStore {
     await this.ensureStorageDir();
     const json = JSON.stringify(graph, null, 2);
     await vscode.workspace.fs.writeFile(this.graphUri(workspaceRoot), encoder.encode(json));
+  }
+
+  /**
+   * Shares the diagram with coding agents via `<workspace>/.arch-swarm/graph.json`
+   * (asks first unless `.arch-swarm/` is already gitignored).
+   */
+  public shareGraph(workspaceRoot: string, graph: CodebaseGraph): Promise<ShareResult> {
+    return this.sharedWriter.share(workspaceRoot, graph);
   }
 
   public async loadQuizMastery(workspaceRoot: string): Promise<QuizMasteryMap> {
