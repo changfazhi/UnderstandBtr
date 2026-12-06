@@ -67,7 +67,7 @@ Good to know:
 - Building reads a fair amount of code, so on large projects it uses a noticeable share of your plan's usage.
 
 **B. Use the UnderstandBtr editor extension (your own API key):**
-1. Install **UnderstandBtr** in Cursor, Antigravity, Windsurf or VSCodium (search "UnderstandBtr"). In VS Code, install the `.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases).
+1. Install **UnderstandBtr** in VS Code, Cursor, Antigravity, Windsurf or VSCodium (open Extensions and search "UnderstandBtr").
 2. Run **UnderstandBtr: Analyze Codebase**.
 3. When asked, choose **Add & save**. This adds `.arch-swarm/` to `.gitignore` and writes `.arch-swarm/graph.json`. If you clicked "Not now", run **UnderstandBtr: Share Diagram with Coding Agents**.
 
