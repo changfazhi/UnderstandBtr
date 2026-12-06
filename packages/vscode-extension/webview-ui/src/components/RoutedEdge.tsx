@@ -67,8 +67,10 @@ export function RoutedEdge(props: EdgeProps<ArchFlowEdge>) {
   let path: string;
   let labelX: number;
   let labelY: number;
+  let ends: [Point, Point];
   if (routeIsCurrent && route) {
     path = roundedPath(route.points);
+    ends = [route.points[0], route.points[route.points.length - 1]];
     const mid = route.points[Math.floor((route.points.length - 1) / 2)];
     labelX = route.labelCenter?.x ?? mid.x;
     labelY = route.labelCenter?.y ?? mid.y;
@@ -82,14 +84,33 @@ export function RoutedEdge(props: EdgeProps<ArchFlowEdge>) {
       targetPosition,
       borderRadius: CORNER_RADIUS
     });
+    ends = [
+      { x: sourceX, y: sourceY },
+      { x: targetX, y: targetY }
+    ];
   }
+  const lineColor = (style?.stroke as string | undefined) ?? '#6b7380';
 
   const textStyle = (labelStyle ?? {}) as Record<string, string | number | undefined>;
   const bgStyle = (labelBgStyle ?? {}) as Record<string, string | number | undefined>;
 
   return (
     <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} interactionWidth={interactionWidth} />
+      <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} interactionWidth={interactionWidth ?? 16} />
+      {data?.highlighted &&
+        ends.map((p, i) => (
+          // Interchange: where a lit line meets a station
+          <circle
+            key={i}
+            className="interchange-dot"
+            cx={p.x}
+            cy={p.y}
+            r={5.5}
+            fill="#ffffff"
+            stroke={lineColor}
+            strokeWidth={3}
+          />
+        ))}
       {label ? (
         <EdgeLabelRenderer>
           <div
@@ -100,7 +121,7 @@ export function RoutedEdge(props: EdgeProps<ArchFlowEdge>) {
               color: textStyle.fill as string | undefined,
               fontWeight: textStyle.fontWeight as number | undefined,
               opacity: textStyle.opacity as number | undefined,
-              ['--label-bg-opacity' as string]: bgStyle.fillOpacity ?? 0.92
+              background: (bgStyle.fill as string | undefined) ?? undefined
             }}
           >
             {label}

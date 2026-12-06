@@ -1,6 +1,6 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { MarkerType, Position, type Edge, type Node } from '@xyflow/react';
-import type { ArchEdge, ArchNode, DiffStatus, EdgeFlowType } from '@arch-swarm/core/browser';
+import type { ArchEdge, ArchNode, DiffStatus, EdgeFlowType, NodeKind } from '@arch-swarm/core/browser';
 
 export const NODE_WIDTH = 280;
 /** Cards are rendered at exactly this size, so ELK's routes and label slots match what's drawn. */
@@ -52,6 +52,8 @@ export interface ArchFlowNodeData extends Record<string, unknown> {
   hasChildren: boolean;
   childCount: number;
   isSelected: boolean;
+  /** Another station is selected and this one is not on its lines */
+  isDimmed?: boolean;
   quizStepNumber?: number;
   quizState?: QuizNodeVisualState;
   masteryPercent?: number;
@@ -64,21 +66,101 @@ export interface ArchFlowEdgeData extends Record<string, unknown> {
   archEdge: ArchEdge;
   diffStatus?: DiffStatus;
   route?: EdgeRoute;
+  /** Kind of the station the route leaves from: the route takes that line's colour */
+  sourceKind?: NodeKind;
+  /** On a lit line (selected station or selected route): draw interchange dots */
+  highlighted?: boolean;
 }
 
 export type ArchFlowEdge = Edge<ArchFlowEdgeData>;
 
 const elk = new ELK();
 
-const FLOW_TYPE_COLORS: Record<EdgeFlowType, string> = {
-  request: '#60a5fa',
-  data: '#34d399',
-  event: '#fbbf24',
-  import: '#a78bfa'
+/**
+ * Transit-line colour for each node kind. Station panels carry it in their header strip and
+ * every route leaving a station is drawn in it. Each is dark enough for white text (data uses ink).
+ */
+export const KIND_LINE_COLORS: Record<NodeKind, string> = {
+  ui: '#1f5fd1',
+  api: '#d7262d',
+  service: '#0e7c3e',
+  data: '#e8a600',
+  infra: '#c2500a',
+  shared: '#7e35a8'
 };
 
-export function getFlowTypeColor(flowType: EdgeFlowType): string {
-  return FLOW_TYPE_COLORS[flowType] ?? '#94a3b8';
+export const KIND_LABELS: Record<NodeKind, string> = {
+  ui: 'UI',
+  api: 'API',
+  service: 'Service',
+  data: 'Data',
+  infra: 'Infra',
+  shared: 'Shared'
+};
+
+/** Flow type is shown by line style, so colour stays free for the line (kind). */
+export const FLOW_TYPE_DASH: Record<EdgeFlowType, string | undefined> = {
+  request: undefined,
+  data: undefined,
+  event: '9 6',
+  import: '1 7'
+};
+
+const FADED_LINE = '#c3c8d0';
+const LIT_WIDTH = 5;
+const BASE_WIDTH = 3.5;
+
+export function getKindLineColor(kind: NodeKind | undefined): string {
+  return (kind && KIND_LINE_COLORS[kind]) ?? '#6b7380';
+}
+
+/** @deprecated kept for callers outside the canvas; routes are coloured by kind now */
+export function getFlowTypeColor(_flowType: EdgeFlowType): string {
+  return '#6b7380';
+}
+
+export interface EdgeVisual {
+  style: { stroke: string; strokeWidth: number; opacity: number; strokeDasharray?: string; strokeLinecap: 'round' };
+  markerColor: string;
+  labelStyle: Record<string, string | number>;
+  labelBgStyle: Record<string, string | number>;
+  animated: boolean;
+}
+
+/** One place that decides how a route looks: line colour, flow style, lit / faded, diff state. */
+export function computeEdgeVisual(args: {
+  sourceKind?: NodeKind;
+  flowType: EdgeFlowType;
+  diffStatus?: DiffStatus;
+  isHighlighted: boolean;
+  isDimmed: boolean;
+}): EdgeVisual {
+  const { sourceKind, flowType, diffStatus, isHighlighted, isDimmed } = args;
+  let stroke = isDimmed ? FADED_LINE : getKindLineColor(sourceKind);
+  let strokeWidth = isHighlighted ? LIT_WIDTH : BASE_WIDTH;
+  let opacity = 1;
+  let strokeDasharray = FLOW_TYPE_DASH[flowType];
+
+  if (diffStatus) {
+    const diffStyle = getDiffEdgeStyle(diffStatus);
+    stroke = isDimmed ? FADED_LINE : diffStyle.stroke;
+    strokeWidth = isHighlighted ? LIT_WIDTH : diffStyle.strokeWidth + 1;
+    opacity = isHighlighted ? 1 : diffStyle.opacity;
+    strokeDasharray = diffStyle.strokeDasharray ?? strokeDasharray;
+  }
+
+  return {
+    style: { stroke, strokeWidth, opacity, strokeDasharray, strokeLinecap: 'round' },
+    markerColor: stroke,
+    labelStyle: {
+      fill: '#14171c',
+      fontWeight: isHighlighted ? 700 : 600,
+      fontSize: 11,
+      opacity: isDimmed ? 0.35 : diffStatus === 'unchanged' && !isHighlighted ? 0.55 : 1
+    },
+    labelBgStyle: { fill: '#eceef1', fillOpacity: 1 },
+    animated: false
+  };
 }
 
 export function getDiffEdgeStyle(status: DiffStatus): {
@@ -89,14 +171,14 @@ export function getDiffEdgeStyle(status: DiffStatus): {
 } {
   switch (status) {
     case 'added':
-      return { stroke: '#22c55e', opacity: 0.95, strokeWidth: 2.25 };
+      return { stroke: '#0e7c3e', opacity: 1, strokeWidth: 3 };
     case 'modified':
-      return { stroke: '#f59e0b', opacity: 0.95, strokeWidth: 2.25 };
+      return { stroke: '#b97800', opacity: 1, strokeWidth: 3 };
     case 'removed':
-      return { stroke: '#ef4444', strokeDasharray: '6 4', opacity: 0.9, strokeWidth: 2 };
+      return { stroke: '#c81e26', strokeDasharray: '6 5', opacity: 0.9, strokeWidth: 2.5 };
     case 'unchanged':
     default:
-      return { stroke: '#64748b', opacity: 0.35, strokeWidth: 1.5 };
+      return { stroke: '#9aa2ae', opacity: 0.55, strokeWidth: 2.5 };
   }
 }
 
@@ -216,28 +298,24 @@ export async function layoutArchGraph(
     };
   });
 
+  const kindById = new Map(visibleNodes.map((n) => [n.id, n.kind]));
+
   const flowEdges: ArchFlowEdge[] = validEdges.map((archEdge) => {
     const diffStatus = edgeDiffStatusMap?.get(archEdge.id);
-    const baseColor = getFlowTypeColor(archEdge.flowType);
     const isConnectedToSelectedNode =
       selectedNodeId !== null &&
       (archEdge.source === selectedNodeId || archEdge.target === selectedNodeId);
     const isSelectedEdge = archEdge.id === selectedEdgeId;
     const isHighlighted = isSelectedEdge || isConnectedToSelectedNode;
     const isDimmed = (selectedNodeId !== null || selectedEdgeId !== null) && !isHighlighted;
-
-    let stroke = isHighlighted ? '#93c5fd' : baseColor;
-    let strokeWidth = isHighlighted ? 2.5 : 1.75;
-    let opacity = isDimmed ? 0.25 : 0.95;
-    let strokeDasharray: string | undefined;
-
-    if (diffStatus) {
-      const diffStyle = getDiffEdgeStyle(diffStatus);
-      stroke = isHighlighted ? '#93c5fd' : diffStyle.stroke;
-      strokeWidth = isHighlighted ? 2.75 : diffStyle.strokeWidth;
-      opacity = isHighlighted ? 1 : diffStyle.opacity;
-      strokeDasharray = diffStyle.strokeDasharray;
-    }
+    const sourceKind = kindById.get(archEdge.source);
+    const visual = computeEdgeVisual({
+      sourceKind,
+      flowType: archEdge.flowType,
+      diffStatus,
+      isHighlighted,
+      isDimmed
+    });
 
     return {
       id: archEdge.id,
@@ -245,34 +323,22 @@ export async function layoutArchGraph(
       target: archEdge.target,
       type: 'routed',
       label: archEdge.label,
-      animated: isHighlighted || diffStatus === 'added',
+      animated: visual.animated,
+      zIndex: isHighlighted ? 2 : isDimmed ? 0 : 1,
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: stroke,
-        width: 18,
-        height: 18
+        color: visual.markerColor,
+        width: 14,
+        height: 14
       },
-      style: {
-        stroke,
-        strokeWidth,
-        opacity,
-        strokeDasharray
-      },
-      labelStyle: {
-        fill: isHighlighted ? '#ffffff' : '#cbd5e1',
-        fontWeight: isHighlighted ? 600 : 400,
-        fontSize: 11,
-        opacity: diffStatus === 'unchanged' && !isHighlighted ? 0.45 : isDimmed ? 0.35 : 1
-      },
-      labelBgStyle: {
-        fill: '#161b22',
-        fillOpacity: isDimmed ? 0.45 : 0.92
-      },
-      labelBgPadding: [6, 3],
-      labelBgBorderRadius: 4,
+      style: visual.style,
+      labelStyle: visual.labelStyle,
+      labelBgStyle: visual.labelBgStyle,
       data: {
         archEdge,
         diffStatus,
+        sourceKind,
+        highlighted: isHighlighted,
         ...(routeMap.has(archEdge.id)
           ? {
               route: {
