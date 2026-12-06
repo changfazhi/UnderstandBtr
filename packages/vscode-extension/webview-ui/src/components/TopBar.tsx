@@ -78,12 +78,9 @@ export function TopBar({
   const isViewer = getHostMode() === 'viewer';
   const changedCount = staleStatus.changedFiles.length;
   const refreshVerb = isViewer ? 'Copy refresh prompt' : 'Refresh';
-  const staleLabel =
-    changedCount > 0
-      ? `${changedCount} ${changedCount === 1 ? 'file' : 'files'} changed · ${refreshVerb}`
-      : `Stale · ${refreshVerb}`;
 
   return (
+    <>
     <header className="top-bar">
       <div className="top-bar-left">
         <div className="brand-mark">
@@ -113,22 +110,6 @@ export function TopBar({
           )}
         </nav>
 
-        {staleStatus.isStale && (
-          <button
-            type="button"
-            className="stale-pill"
-            onClick={onRefreshAnalysis}
-            disabled={isAnalyzing}
-            title={
-              changedCount > 0
-                ? `Changed files:\n${staleStatus.changedFiles.slice(0, 10).join('\n')}`
-                : 'Workspace has changed since last analysis'
-            }
-          >
-            <RefreshCw size={11} />
-            <span>{staleLabel}</span>
-          </button>
-        )}
       </div>
 
       {isViewer ? (
@@ -143,7 +124,7 @@ export function TopBar({
           title="Start an interactive architecture tracing quiz"
         >
           <Brain size={13} />
-          Quiz
+          <span className="btn-label">Quiz</span>
         </button>
 
         <button
@@ -153,7 +134,7 @@ export function TopBar({
           title="Toggle subsystem mastery heatmap overlay"
         >
           <Flame size={13} />
-          Mastery
+          <span className="btn-label">Mastery</span>
         </button>
 
         <button
@@ -164,7 +145,7 @@ export function TopBar({
           title="Compare branch or PR architectural diff"
         >
           <GitCompareArrows size={13} />
-          PR Diff
+          <span className="btn-label">PR Diff</span>
         </button>
 
         <div
@@ -199,7 +180,7 @@ export function TopBar({
           title="Store or update your BYOK API key in VS Code SecretStorage"
         >
           <KeyRound size={13} />
-          API Key
+          <span className="btn-label">API Key</span>
         </button>
 
         <button
@@ -210,7 +191,7 @@ export function TopBar({
           title="Build the diagram with Claude Code in the terminal. Uses your Claude plan; no API key needed."
         >
           <Bot size={13} />
-          Build with Claude Code
+          <span className="btn-label">Build with Claude Code</span>
         </button>
 
         <button
@@ -221,11 +202,35 @@ export function TopBar({
           title="Build the diagram here in VS Code with your own API key"
         >
           {isAnalyzing ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
-          {isAnalyzing ? 'Analyzing...' : 'Analyze Codebase'}
+          <span className="btn-label">{isAnalyzing ? 'Analyzing...' : 'Analyze Codebase'}</span>
         </button>
       </div>
       )}
     </header>
+      {staleStatus.isStale && (
+        <div className="stale-notice" role="status">
+          <span className="stale-notice-text">
+            {changedCount > 0
+              ? `${changedCount} ${changedCount === 1 ? 'file has' : 'files have'} changed since this diagram was built.`
+              : 'The code has changed since this diagram was built.'}
+          </span>
+          <button
+            type="button"
+            className="stale-notice-btn"
+            onClick={onRefreshAnalysis}
+            disabled={isAnalyzing}
+            title={
+              changedCount > 0
+                ? `Changed files:\n${staleStatus.changedFiles.slice(0, 10).join('\n')}`
+                : 'Workspace has changed since last analysis'
+            }
+          >
+            <RefreshCw size={12} aria-hidden />
+            {refreshVerb}
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -115,6 +115,8 @@ body,
   align-items: center;
   gap: 14px;
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .brand-mark {
@@ -126,9 +128,12 @@ body,
   letter-spacing: -0.01em;
   color: var(--signage-ink);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .workspace-pill {
+  flex: 0 1 auto;
+  min-width: 0;
   padding: 0 0 0 14px;
   border-left: 1px solid rgba(255, 255, 255, 0.18);
   background: none;
@@ -145,6 +150,7 @@ body,
   align-items: center;
   gap: 2px;
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .breadcrumb-btn {
@@ -159,6 +165,10 @@ body,
   padding: 4px 6px;
   border-radius: var(--radius);
   cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .breadcrumb-btn:hover {
@@ -1080,31 +1090,76 @@ body,
 }
 
 /* Phase 3: Stale indicator pill */
-.stale-pill {
+/* Out-of-date notice: a band under the top bar, like a line-status board. Never overlaps the toolbar. */
+.stale-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 4px 16px;
+  background: var(--line-data);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.stale-notice-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stale-notice-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 26px;
   padding: 0 10px;
   border-radius: var(--radius);
-  background: var(--line-data);
   border: none;
-  color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color 150ms var(--ease-out);
 }
 
-.stale-pill:hover:not(:disabled) {
-  background: #f6bd1c;
+.stale-notice-btn:hover:not(:disabled) {
+  background: #2a2f37;
 }
 
-.stale-pill:disabled {
+.stale-notice-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Narrow panels: toolbar buttons drop their words and keep their icons (names stay in the tooltip and for screen readers). */
+@media (max-width: 1280px) {
+  .top-bar-right .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .top-bar-right .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-pill {
+    display: none;
+  }
 }
 
 /* Phase 4 & 5: Node card overlays (Quiz, Mastery, Diff) */
