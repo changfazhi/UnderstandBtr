@@ -23,6 +23,11 @@ export function activate(context: vscode.ExtensionContext): void {
     panel.triggerAnalysis();
   });
 
+  const buildWithClaudeCodeCmd = vscode.commands.registerCommand('archSwarm.buildWithClaudeCode', () => {
+    const panel = ArchPanel.createOrShow(context.extensionUri, secrets, graphStore);
+    void panel.buildWithClaudeCode('build');
+  });
+
   const startQuizCmd = vscode.commands.registerCommand('archSwarm.startQuiz', () => {
     const panel = ArchPanel.createOrShow(context.extensionUri, secrets, graphStore);
     panel.triggerQuiz();
@@ -85,6 +90,7 @@ export function activate(context: vscode.ExtensionContext): void {
     shareWithAgentsCmd,
     openDiagramCmd,
     analyzeCodebaseCmd,
+    buildWithClaudeCodeCmd,
     startQuizCmd,
     compareBranchDiffCmd,
     configureApiKeyCmd,

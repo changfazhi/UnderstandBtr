@@ -17,19 +17,20 @@ Works in VS Code, Cursor, Antigravity, Windsurf and VSCodium.
 
 ## Getting started
 
+**Without an API key (uses your Claude plan):** if you have [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) installed, click **Build with Claude Code** in the diagram's toolbar, or run **UnderstandBtr: Build Diagram with Claude Code (no API key)**. Claude Code starts in a terminal and builds the diagram, and it appears in the panel as soon as it is saved. The first time, UnderstandBtr connects itself to Claude Code and adds its skills to your project; it asks before doing so. Codex, Cursor and Antigravity agents can build it too: see the [MCP server README](https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme).
+
 **With an API key:**
 1. Run **UnderstandBtr: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. Keys are stored in your editor's secure storage.
 2. Run **UnderstandBtr: Analyze Codebase**.
 3. Click any box to open its code, or use the toolbar for the quiz and PR diff.
-
-**Without an API key (use your Claude Code, Codex, Cursor or Antigravity plan):** run `npx -y @changfazhi/arch-swarm-mcp install-skill` in your project, add the UnderstandBtr MCP server to your agent, and ask it to *"Build the UnderstandBtr diagram for this project"*. Next time you open the diagram here, UnderstandBtr offers to load it. Full steps are in the [MCP server README](https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme).
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | UnderstandBtr: Open Architecture Diagram | Open the diagram panel |
-| UnderstandBtr: Analyze Codebase | Run the agents on the open workspace |
+| UnderstandBtr: Build Diagram with Claude Code (no API key) | Have Claude Code build the diagram, then show it here |
+| UnderstandBtr: Analyze Codebase | Build the diagram with your own API key |
 | UnderstandBtr: Start Architecture Quiz | Quiz yourself on this codebase |
 | UnderstandBtr: Compare Branch / PR Architecture | Diff the architecture between two git refs |
 | UnderstandBtr: Configure LLM API Key | Add or replace a provider key |

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- **Build with Claude Code (no API key):** a new toolbar button and command start Claude Code in a terminal to build or refresh the diagram, using your Claude plan. The diagram loads in the panel as soon as Claude Code saves it. First-time setup (connecting UnderstandBtr to Claude Code and adding the skills to the project) happens after you confirm.
+- The stale-diagram **Refresh** uses Claude Code for diagrams Claude Code built, when no API key is set up.
+
 ## 0.2.0
 
 First public release, on the VS Code Marketplace and Open VSX. Transit-map redesign, and the product is now called UnderstandBtr.

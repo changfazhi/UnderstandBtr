@@ -275,7 +275,8 @@ function handleViewerMessage(message: WebviewToExtensionMessage): void {
       return;
     }
     case 'refresh_analysis':
-    case 'run_analysis': {
+    case 'run_analysis':
+    case 'build_with_claude_code': {
       void copyPromptForAgent(REFRESH_PROMPT, 'refresh the diagram');
       return;
     }
@@ -413,7 +414,8 @@ export function postToExtension(message: WebviewToExtensionMessage): void {
       break;
     }
     case 'run_analysis':
-    case 'refresh_analysis': {
+    case 'refresh_analysis':
+    case 'build_with_claude_code': {
       emitMockMessage({
         type: 'toast',
         level: 'info',

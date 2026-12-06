@@ -92,12 +92,13 @@ Only the parts that changed are re-explored. If the diagram tab is still open, i
 
 ---
 
-## B. Set up with the editor extension (API key)
+## B. Set up with the editor extension
 
 1. **Install the extension:**
    - **VS Code, Cursor, Antigravity, Windsurf, VSCodium:** open Extensions, search **UnderstandBtr** (publisher `changfazhi`), and install. VS Code gets it from the VS Code Marketplace; the others get it from Open VSX.
    - **Offline or behind a firewall:** download `arch-swarm-<version>.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases), then in Extensions choose **… → Install from VSIX…** and pick the file.
 2. Open your project, then open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows/Linux).
+   - **No API key, but you have Claude Code?** Run **UnderstandBtr: Build Diagram with Claude Code (no API key)** instead of steps 3 and 4. Claude Code builds the diagram in a terminal and it appears in the panel when saved. The first time, it connects UnderstandBtr to Claude Code and adds the skills to your project, after asking you.
 3. Run **UnderstandBtr: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. It's stored in your editor's secure storage.
 4. Run **UnderstandBtr: Analyze Codebase**. The diagram fills in live as the agents work.
 5. Click any box to see its code. Use the toolbar for **Quiz**, **Mastery** and **PR Diff**.

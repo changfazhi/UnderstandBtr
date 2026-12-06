@@ -386,6 +386,10 @@ export function App() {
     postToExtension({ type: 'run_analysis' });
   }, []);
 
+  const handleBuildWithClaudeCode = useCallback(() => {
+    postToExtension({ type: 'build_with_claude_code', mode: 'build' });
+  }, []);
+
   const handleRefreshAnalysis = useCallback(() => {
     postToExtension({ type: 'refresh_analysis' });
   }, []);
@@ -558,6 +562,7 @@ export function App() {
         onSelectProvider={handleSelectProvider}
         onConfigureApiKey={handleConfigureApiKey}
         onRunAnalysis={handleRunAnalysis}
+        onBuildWithClaudeCode={handleBuildWithClaudeCode}
         onRefreshAnalysis={handleRefreshAnalysis}
         onStartQuiz={handleStartQuiz}
         onToggleMastery={() => setShowMastery((prev) => !prev)}
