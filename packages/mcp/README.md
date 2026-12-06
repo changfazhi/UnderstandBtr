@@ -1,20 +1,14 @@
 # Arch Swarm MCP server
 
-Lets coding agents (**Claude Code, Codex, Cursor, Antigravity**) query the architecture diagram made by the [Arch Swarm editor extension](https://open-vsx.org/extension/changfazhi/arch-swarm). Your agent can ask *"what depends on the payments service, and where is it in the code?"* instead of searching through files.
+Lets coding agents (**Claude Code, Codex, Cursor, Antigravity**) **build** and **query** an Arch Swarm architecture diagram of your project. Your agent can ask *"what depends on the payments service, and where is it in the code?"* instead of searching through files.
 
-- **Read-only.** It reads `.arch-swarm/graph.json` in your project. It never edits files and never calls an LLM, so **no API key is needed**.
+- **No API key.** The server never calls an LLM. When your agent builds the diagram, it uses your existing Claude Code, Codex, Cursor or Antigravity plan.
+- **Writes only its own files.** It writes `.arch-swarm/graph.json` (keeping the previous one as `graph.prev.json`), and adds `.arch-swarm/` to `.gitignore` only if you say yes.
 - **Staleness-aware.** Every answer says how old the diagram is (commits behind HEAD, files changed since) and flags components whose files changed.
 
 > **Pre-release.** Please [report issues](https://github.com/changfazhi/UnderstandBtr/issues).
 
-## 1. Create the diagram
-
-1. Install **Arch Swarm** in Cursor, Antigravity, Windsurf or VSCodium (search "Arch Swarm"). In VS Code, install the `.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases).
-2. Run **Arch Swarm: Analyze Codebase**.
-3. When asked, choose **Add & save**. This adds `.arch-swarm/` to `.gitignore` and writes `.arch-swarm/graph.json`.
-   If you clicked "Not now", run **Arch Swarm: Share Diagram with Coding Agents**.
-
-## 2. Add the server to your agent
+## 1. Add the server to your agent
 
 Requires Node.js 20 or later.
 
@@ -44,6 +38,27 @@ args = ["-y", "@changfazhi/arch-swarm-mcp"]
 { "mcpServers": { "arch-swarm": { "command": "npx", "args": ["-y", "@changfazhi/arch-swarm-mcp"] } } }
 ```
 
+## 2. Create the diagram (pick one)
+
+**A. Let your coding agent build it (no API key):**
+```sh
+npx -y @changfazhi/arch-swarm-mcp install-skill
+```
+This installs the `arch-swarm-analyze` skill into your project: `.agents/skills/` for Codex, Cursor and Antigravity, and `.claude/skills/` for Claude Code. Restart your agent and ask:
+> Build the Arch Swarm diagram for this project.
+
+Later, after code changes:
+> Refresh the Arch Swarm diagram.
+
+The first time, your agent will ask whether to add `.arch-swarm/` to `.gitignore`. Building reads a fair amount of code, so on large projects it uses a noticeable share of your plan's usage.
+
+**B. Use the Arch Swarm editor extension (your own API key):**
+1. Install **Arch Swarm** in Cursor, Antigravity, Windsurf or VSCodium (search "Arch Swarm"). In VS Code, install the `.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases).
+2. Run **Arch Swarm: Analyze Codebase**.
+3. When asked, choose **Add & save**. This adds `.arch-swarm/` to `.gitignore` and writes `.arch-swarm/graph.json`. If you clicked "Not now", run **Arch Swarm: Share Diagram with Coding Agents**.
+
+Either way, the extension and the agent tools share the same diagram. When an agent saves a newer one, the extension offers to load it.
+
 ### If the server can't find your project
 
 It looks for the project in this order:
@@ -63,6 +78,7 @@ If you see "No Arch Swarm diagram found", add `"--root", "/path/to/project"` to 
 | `get_dependencies` | See what a component uses and what uses it |
 | `trace_flow` | Get the path from one component to another, step by step |
 | `blast_radius` | See everything that could break if a component or file changes |
+| `save_architecture` | Save a diagram the agent built (used by the skill): checks it, fixes line ranges, keeps a backup |
 
 Try asking your agent: *"Use arch-swarm to show me what depends on the database layer."*
 

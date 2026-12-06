@@ -13,13 +13,16 @@ Works in VS Code, Cursor, Antigravity, Windsurf and VSCodium.
 - **Incremental refresh:** after you change code, only the affected subsystems are re-analysed.
 - **Architecture quiz:** "where does X happen?", "put these steps in order", "what breaks if this changes?", "which component is this snippet from?". Scores are tracked per subsystem.
 - **Branch / PR diff:** compare two git refs and see which components were added, changed or removed.
-- **Use with coding agents:** share the diagram with Claude Code, Codex, Cursor or Antigravity through the Arch Swarm MCP server ([setup](https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme)).
+- **Use with coding agents:** Claude Code, Codex, Cursor or Antigravity can query the diagram, or build it for you without an API key, through the Arch Swarm MCP server ([setup](https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme)).
 
 ## Getting started
 
+**With an API key:**
 1. Run **Arch Swarm: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. Keys are stored in your editor's secure storage.
 2. Run **Arch Swarm: Analyze Codebase**.
 3. Click any box to open its code, or use the toolbar for the quiz and PR diff.
+
+**Without an API key (use your Claude Code, Codex, Cursor or Antigravity plan):** run `npx -y @changfazhi/arch-swarm-mcp install-skill` in your project, add the Arch Swarm MCP server to your agent, and ask it to *"Build the Arch Swarm diagram for this project"*. Next time you open the diagram here, Arch Swarm offers to load it. Full steps are in the [MCP server README](https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme).
 
 ## Commands
 
@@ -46,6 +49,7 @@ By default Arch Swarm uses a flagship model for planning and a small, fast model
 ## Your data
 
 - **Analysis sends parts of your source code to the LLM provider you choose**, using your own API key. Nothing goes to any other server. Don't run it on code you aren't allowed to share with that provider.
+- When a coding agent builds the diagram, it reads your code through that agent and its provider, under your agent's own terms.
 - Diagrams and quiz scores are stored locally.
 - The diagram is only written into your project (`.arch-swarm/graph.json`) if you agree. In git projects, Arch Swarm offers to add `.arch-swarm/` to `.gitignore` first.
 

@@ -9,8 +9,10 @@ All three phases ship together in `v0.1.0`, released automatically when a versio
 
 **Status (6 Dec 2026):**
 - Phases 1–2 (§4–§6) are implemented and pushed to `main` (`a900c03`). Typecheck, build and the 13 MCP tests pass, the `.vsix` packages as a pre-release, and the MCP server works end to end with a real MCP client.
-- **Phase 3 (§5d–§5g) is planned, not built.**
-- Still to do before tagging `v0.1.0`: build Phase 3, smoke tests with your API keys and agents (§9), your first npm publish.
+- Phase 3 (§5d–§5g) is implemented and pushed: the skill, `save_architecture`, `install-skill`, and the extension's "Load it?" prompt. There are now 22 MCP tests.
+- The skill uses the extension's own limits: 4–8 subsystems, 2–5 components each, and connections only subsystem↔subsystem or between components of the same subsystem.
+- `save_architecture` also takes an optional `projectRoot`. If the server can't tell which project to save into, it asks for it instead of guessing.
+- Still to do before tagging `v0.1.0`: smoke tests with your API keys and agents (§9a–9c), your first npm publish.
 
 ---
 
