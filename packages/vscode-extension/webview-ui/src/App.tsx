@@ -373,6 +373,25 @@ export function App() {
     setSelection(null);
   }, []);
 
+  // Esc: close the code panel if it is open, otherwise go back to the system overview.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (selection) {
+        setSelection(null);
+      } else if (currentParentId) {
+        setCurrentParentId(null);
+      } else {
+        return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selection, currentParentId]);
+
   const handleSelectProvider = useCallback((provider: LlmProvider) => {
     setActiveProvider(provider);
     postToExtension({ type: 'select_provider', provider });

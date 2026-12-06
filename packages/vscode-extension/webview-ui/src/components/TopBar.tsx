@@ -100,6 +100,7 @@ export function TopBar({
             type="button"
             className={`breadcrumb-btn${currentSubsystemLabel === null ? ' active' : ''}`}
             onClick={onNavigateRoot}
+            title="Back to the system overview (Esc)"
           >
             System overview
           </button>
