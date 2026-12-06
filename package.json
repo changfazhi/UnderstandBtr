@@ -10,7 +10,7 @@
     "packages/vscode-extension/webview-ui"
   ],
   "scripts": {
-    "build": "npm run build -w @arch-swarm/core && npm run build -w @arch-swarm/cli && npm run build -w @changfazhi/arch-swarm-mcp && npm run build -w arch-swarm",
+    "build": "npm run build -w @arch-swarm/core && npm run build -w @arch-swarm/cli && npm run build -w arch-swarm && npm run build -w @changfazhi/arch-swarm-mcp",
     "typecheck": "npm run build -w @arch-swarm/core && npm run typecheck -w @arch-swarm/core && npm run typecheck -w @arch-swarm/cli && npm run typecheck -w @changfazhi/arch-swarm-mcp && npm run typecheck -w arch-swarm && npm run typecheck -w arch-swarm-webview",
     "dev:webview": "npm run dev -w arch-swarm-webview",
     "test": "npm run build -w @arch-swarm/core && npm test -w @changfazhi/arch-swarm-mcp"

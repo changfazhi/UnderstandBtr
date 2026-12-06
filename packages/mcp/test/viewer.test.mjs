@@ -107,6 +107,7 @@ test('viewer: opens the browser after a save unless a page is already polling', 
   await api('/api/state'); // the page polls
   const second = await viewer.showAfterSave(root);
   assert.equal(second.opened, false, 'open page redraws itself');
+  assert.equal(second.reason, 'already-open');
   assert.equal(opened.length, 1);
   await viewer.close();
 });

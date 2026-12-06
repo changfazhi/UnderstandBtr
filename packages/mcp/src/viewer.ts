@@ -229,12 +229,14 @@ export class ViewerServer {
    * Called after a diagram is saved. Opens the browser unless an open page polled recently
    * (then that page redraws by itself). Returns the URL and whether a tab was opened.
    */
-  async showAfterSave(root: string): Promise<{ url: string; opened: boolean }> {
+  async showAfterSave(
+    root: string
+  ): Promise<{ url: string; opened: boolean; reason: 'opened' | 'already-open' | 'disabled' }> {
     const url = await this.start(root);
-    const pageIsOpen = Date.now() - this.lastPollAt < 10_000;
-    if (pageIsOpen || process.env.ARCH_SWARM_NO_BROWSER === '1') return { url, opened: false };
+    if (Date.now() - this.lastPollAt < 10_000) return { url, opened: false, reason: 'already-open' };
+    if (process.env.ARCH_SWARM_NO_BROWSER === '1') return { url, opened: false, reason: 'disabled' };
     (this.options.openBrowser ?? openUrlInBrowser)(url);
-    return { url, opened: true };
+    return { url, opened: true, reason: 'opened' };
   }
 
   async close(): Promise<void> {
