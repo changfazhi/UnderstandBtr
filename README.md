@@ -1,6 +1,6 @@
-# Arch Swarm (UnderstandBtr)
+# UnderstandBtr
 
-**Understand any codebase at a glance.** Arch Swarm maps your project into an interactive architecture diagram: the big subsystems, the components inside them, and how they connect. Every box links to the exact lines of code behind it. Click a box to see that code, jump to it in your editor, or have your AI coding agent quiz you on it.
+**Understand any codebase at a glance.** UnderstandBtr maps your project into an interactive architecture diagram: the big subsystems, the components inside them, and how they connect. Every box links to the exact lines of code behind it. Click a box to see that code, jump to it in your editor, or have your AI coding agent quiz you on it.
 
 It works two ways. Pick whichever fits you:
 
@@ -19,9 +19,9 @@ Both share the same diagram file (`.arch-swarm/graph.json` in your project), so 
 
 ## A. Set up with your coding agent (no API key)
 
-**You need:** Node.js 20 or later (`node -v`), and one of Claude Code, Codex, Cursor or Antigravity. Git is recommended; it lets Arch Swarm tell you when the diagram is out of date.
+**You need:** Node.js 20 or later (`node -v`), and one of Claude Code, Codex, Cursor or Antigravity. Git is recommended; it lets UnderstandBtr tell you when the diagram is out of date.
 
-### Step 1: Add the Arch Swarm MCP server to your agent
+### Step 1: Add the UnderstandBtr MCP server to your agent
 
 Do this once per machine (or per project for Cursor / Antigravity).
 
@@ -66,7 +66,7 @@ Quit and reopen it in your project so it loads the server and the skills. To che
 ### Step 4: Build the diagram
 
 Ask your agent:
-> Build the Arch Swarm diagram for this project.
+> Build the UnderstandBtr diagram for this project.
 
 It reads through your code for a few minutes. The first time, it asks whether to add `.arch-swarm/` to `.gitignore`. **Say yes** (recommended), so the diagram isn't committed. When it's saved, **the interactive diagram opens in your browser.**
 
@@ -86,7 +86,7 @@ It reads through your code for a few minutes. The first time, it asks whether to
 > Use arch-swarm: what could break if I change src/db/client.ts?
 
 **After your code changes:**
-> Refresh the Arch Swarm diagram.
+> Refresh the UnderstandBtr diagram.
 
 Only the parts that changed are re-explored. If the diagram tab is still open, it redraws by itself; otherwise a new tab opens.
 
@@ -95,11 +95,11 @@ Only the parts that changed are re-explored. If the diagram tab is still open, i
 ## B. Set up with the editor extension (API key)
 
 1. **Install the extension:**
-   - **Cursor, Antigravity, Windsurf, VSCodium:** open Extensions, search **Arch Swarm** (publisher `changfazhi`), and install.
+   - **Cursor, Antigravity, Windsurf, VSCodium:** open Extensions, search **UnderstandBtr** (publisher `changfazhi`), and install.
    - **VS Code:** download `arch-swarm-<version>.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases), then in Extensions choose **… → Install from VSIX…** and pick the file.
 2. Open your project, then open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows/Linux).
-3. Run **Arch Swarm: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. It's stored in your editor's secure storage.
-4. Run **Arch Swarm: Analyze Codebase**. The diagram fills in live as the agents work.
+3. Run **UnderstandBtr: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. It's stored in your editor's secure storage.
+4. Run **UnderstandBtr: Analyze Codebase**. The diagram fills in live as the agents work.
 5. Click any box to see its code. Use the toolbar for **Quiz**, **Mastery** and **PR Diff**.
 6. When asked, choose **Add & save** so your coding agent (setup A) can read the same diagram.
 
@@ -141,7 +141,7 @@ For **setup B**, the extension file is built at `packages/vscode-extension/arch-
 | Problem | Fix |
 |---|---|
 | `arch-swarm` doesn't show in `/mcp` | Check `node -v` is 20+, then restart the agent. For source installs, check the path to `dist/index.js` is correct and absolute. |
-| "No Arch Swarm diagram found" | Ask your agent to build it (Step 4). If it's looking in the wrong folder, add `"--root", "/path/to/project"` to the server's `args`, or set `ARCH_SWARM_ROOT`. |
+| "No UnderstandBtr diagram found" | Ask your agent to build it (Step 4). If it's looking in the wrong folder, add `"--root", "/path/to/project"` to the server's `args`, or set `ARCH_SWARM_ROOT`. |
 | The browser tab didn't open | Your agent prints the link: open it yourself. It works while the agent session is running. To stop tabs opening automatically, set `ARCH_SWARM_NO_BROWSER=1`. |
 | "No editor found" in the diagram | Install VS Code's, Cursor's or Antigravity's command-line launcher (e.g. in VS Code: **Shell Command: Install 'code' command in PATH**), then restart your agent and rebuild or refresh the diagram. |
 | The diagram is out of date | The yellow pill at the top shows how many files changed. Click it to copy a refresh prompt for your agent. |

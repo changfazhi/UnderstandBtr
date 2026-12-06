@@ -66,7 +66,7 @@ export class ArchPanel {
     const distUri = vscode.Uri.joinPath(extensionUri, 'webview-ui', 'dist');
     const panel = vscode.window.createWebviewPanel(
       ArchPanel.viewType,
-      'Arch Swarm',
+      'UnderstandBtr',
       column,
       {
         enableScripts: true,
@@ -166,7 +166,7 @@ export class ArchPanel {
     const choice = await vscode.window.showInformationMessage(
       byAgent
         ? 'A newer diagram built by a coding agent was found in .arch-swarm/. Load it?'
-        : 'A newer Arch Swarm diagram was found in .arch-swarm/. Load it?',
+        : 'A newer UnderstandBtr diagram was found in .arch-swarm/. Load it?',
       'Load',
       'Not now'
     );
@@ -646,7 +646,7 @@ export class ArchPanel {
           description: ref === defaultBase ? 'Default base' : undefined
         })),
         {
-          title: 'Arch Swarm: Compare Branch / PR Architecture',
+          title: 'UnderstandBtr: Compare Branch / PR Architecture',
           placeHolder: `Select base git ref to compare against HEAD (default: ${defaultBase})`
         }
       );
@@ -768,7 +768,7 @@ export class ArchPanel {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Security-Policy" content="${csp}" />
-    <title>Arch Swarm</title>
+    <title>UnderstandBtr</title>
     <link rel="stylesheet" href="${styleUri.toString()}" />
   </head>
   <body>

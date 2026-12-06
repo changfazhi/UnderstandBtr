@@ -1,4 +1,4 @@
-# Arch Swarm PR Diff GitHub Action
+# UnderstandBtr PR Diff GitHub Action
 #
 # Example workflow (`.github/workflows/arch-swarm.yml`):
 #
@@ -22,7 +22,7 @@
 #             api_key: ${{ secrets.ANTHROPIC_API_KEY }}
 #             github_token: ${{ secrets.GITHUB_TOKEN }}
 
-name: 'Arch Swarm PR Diff'
+name: 'UnderstandBtr PR Diff'
 description: 'Compute base..head architectural diffs and post or update a sticky Mermaid diagram comment on Pull Requests.'
 
 inputs:
@@ -64,7 +64,7 @@ runs:
       with:
         node-version: '22'
 
-    - name: Restore Arch Swarm graph cache
+    - name: Restore UnderstandBtr graph cache
       uses: actions/cache@v4
       with:
         path: .arch-swarm-cache.json
@@ -73,7 +73,7 @@ runs:
           ${{ inputs.cache_key_prefix }}-${{ github.base_ref }}-
           ${{ inputs.cache_key_prefix }}-
 
-    - name: Build Arch Swarm CLI
+    - name: Build UnderstandBtr CLI
       shell: bash
       run: |
         REPO_ROOT="${{ github.action_path }}/.."
@@ -84,7 +84,7 @@ runs:
           npm run build -w @arch-swarm/cli
         fi
 
-    - name: Run Arch Swarm PR diff
+    - name: Run UnderstandBtr PR diff
       id: run-diff
       shell: bash
       env:

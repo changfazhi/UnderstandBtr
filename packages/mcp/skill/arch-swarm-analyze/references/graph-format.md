@@ -1,4 +1,4 @@
-# Arch Swarm diagram format (input to `save_architecture`)
+# UnderstandBtr diagram format (input to `save_architecture`)
 
 ```json
 {

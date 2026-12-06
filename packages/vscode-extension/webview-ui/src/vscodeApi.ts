@@ -166,7 +166,7 @@ async function pollViewer(initial: boolean): Promise<void> {
 
   if (!state.graph) {
     if (initial) {
-      emitViewer({ type: 'toast', level: 'warn', message: 'No diagram saved yet. Ask your agent to build the Arch Swarm diagram.' });
+      emitViewer({ type: 'toast', level: 'warn', message: 'No diagram saved yet. Ask your agent to build the UnderstandBtr diagram.' });
     }
     return;
   }
@@ -229,7 +229,7 @@ export function buildQuizPrompt(node: { id: string; label: string }): string {
   );
 }
 
-export const REFRESH_PROMPT = 'Refresh the Arch Swarm diagram.';
+export const REFRESH_PROMPT = 'Refresh the UnderstandBtr diagram.';
 
 function handleViewerMessage(message: WebviewToExtensionMessage): void {
   switch (message.type) {
@@ -287,7 +287,7 @@ function handleViewerMessage(message: WebviewToExtensionMessage): void {
       emitViewer({
         type: 'toast',
         level: 'info',
-        message: 'Not available in the browser view. This works in the Arch Swarm editor extension.'
+        message: 'Not available in the browser view. This works in the UnderstandBtr editor extension.'
       });
     }
   }
@@ -417,7 +417,7 @@ export function postToExtension(message: WebviewToExtensionMessage): void {
       emitMockMessage({
         type: 'toast',
         level: 'info',
-        message: 'Preview mode: run Arch Swarm inside VS Code to analyze a live workspace.'
+        message: 'Preview mode: run UnderstandBtr inside VS Code to analyze a live workspace.'
       });
       break;
     }

@@ -1,6 +1,6 @@
-# Arch Swarm MCP server
+# UnderstandBtr MCP server
 
-Lets coding agents (**Claude Code, Codex, Cursor, Antigravity**) **build** and **query** an Arch Swarm architecture diagram of your project. When your agent builds it, the diagram **opens in your browser as an interactive map**:
+Lets coding agents (**Claude Code, Codex, Cursor, Antigravity**) **build** and **query** an UnderstandBtr architecture diagram of your project. When your agent builds it, the diagram **opens in your browser as an interactive map**:
 - click a component to see its code highlighted, then open it in your editor
 - ask your agent to quiz you on it
 
@@ -49,7 +49,7 @@ args = ["-y", "@changfazhi/arch-swarm-mcp"]
 npx -y @changfazhi/arch-swarm-mcp install-skill
 ```
 This installs two skills into your project, `arch-swarm-analyze` (build/refresh) and `arch-swarm-quiz`: in `.agents/skills/` for Codex, Cursor and Antigravity, and in `.claude/skills/` for Claude Code. Restart your agent and ask:
-> Build the Arch Swarm diagram for this project.
+> Build the UnderstandBtr diagram for this project.
 
 The first time, your agent will ask whether to add `.arch-swarm/` to `.gitignore`. When it saves, **the interactive diagram opens in your browser**.
 - Double-click a subsystem to see its components.
@@ -57,7 +57,7 @@ The first time, your agent will ask whether to add `.arch-swarm/` to `.gitignore
 - **Quiz me on this** copies a prompt. Paste it into your agent and it quizzes you on that component one question at a time, checking your answers against the code.
 
 After code changes:
-> Refresh the Arch Swarm diagram.
+> Refresh the UnderstandBtr diagram.
 
 If the diagram tab is still open, it redraws by itself.
 
@@ -66,10 +66,10 @@ Good to know:
 - Set `ARCH_SWARM_NO_BROWSER=1` to stop the tab opening automatically; your agent still gives you the link.
 - Building reads a fair amount of code, so on large projects it uses a noticeable share of your plan's usage.
 
-**B. Use the Arch Swarm editor extension (your own API key):**
-1. Install **Arch Swarm** in Cursor, Antigravity, Windsurf or VSCodium (search "Arch Swarm"). In VS Code, install the `.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases).
-2. Run **Arch Swarm: Analyze Codebase**.
-3. When asked, choose **Add & save**. This adds `.arch-swarm/` to `.gitignore` and writes `.arch-swarm/graph.json`. If you clicked "Not now", run **Arch Swarm: Share Diagram with Coding Agents**.
+**B. Use the UnderstandBtr editor extension (your own API key):**
+1. Install **UnderstandBtr** in Cursor, Antigravity, Windsurf or VSCodium (search "UnderstandBtr"). In VS Code, install the `.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases).
+2. Run **UnderstandBtr: Analyze Codebase**.
+3. When asked, choose **Add & save**. This adds `.arch-swarm/` to `.gitignore` and writes `.arch-swarm/graph.json`. If you clicked "Not now", run **UnderstandBtr: Share Diagram with Coding Agents**.
 
 Either way, the extension and the agent tools share the same diagram. When an agent saves a newer one, the extension offers to load it.
 
@@ -81,7 +81,7 @@ It looks for the project in this order:
 3. the workspace folders your agent reports
 4. the folder the agent starts it in, and its parents
 
-If you see "No Arch Swarm diagram found", add `"--root", "/path/to/project"` to `args`, or set `ARCH_SWARM_ROOT`.
+If you see "No UnderstandBtr diagram found", add `"--root", "/path/to/project"` to `args`, or set `ARCH_SWARM_ROOT`.
 
 ## Tools
 

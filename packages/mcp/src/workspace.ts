@@ -99,7 +99,7 @@ export async function loadGraph(root: string): Promise<CodebaseGraph> {
   const raw = await fs.readFile(path.join(root, GRAPH_REL_PATH), 'utf8');
   const parsed = JSON.parse(raw) as CodebaseGraph;
   if (!parsed || !Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) {
-    throw new Error(`${GRAPH_REL_PATH} is not a valid Arch Swarm diagram.`);
+    throw new Error(`${GRAPH_REL_PATH} is not a valid UnderstandBtr diagram.`);
   }
   return parsed;
 }

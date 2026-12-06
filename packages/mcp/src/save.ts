@@ -192,7 +192,7 @@ export async function appendToGitignore(root: string): Promise<'added' | 'alread
     .some((l) => ['.arch-swarm/', '.arch-swarm', '/.arch-swarm/', '/.arch-swarm'].includes(l.trim()));
   if (listed) return 'already';
   const sep = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-  await fs.writeFile(file, `${existing}${sep}# Arch Swarm diagram for coding agents\n${SHARED_DIR}/\n`, 'utf8');
+  await fs.writeFile(file, `${existing}${sep}# UnderstandBtr diagram for coding agents\n${SHARED_DIR}/\n`, 'utf8');
   return 'added';
 }
 

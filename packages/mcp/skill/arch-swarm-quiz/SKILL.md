@@ -1,6 +1,6 @@
 ---
 name: arch-swarm-quiz
-description: Quiz the user on part of this codebase using the Arch Swarm diagram. Use when the user asks to be quizzed or tested on a component, subsystem or the architecture (e.g. "Use arch-swarm to quiz me on the Checkout page"). Not for building or refreshing the diagram.
+description: Quiz the user on part of this codebase using the UnderstandBtr diagram. Use when the user asks to be quizzed or tested on a component, subsystem or the architecture (e.g. "Use arch-swarm to quiz me on the Checkout page"). Not for building or refreshing the diagram.
 ---
 
 # Quiz the user on a component
@@ -12,7 +12,7 @@ The user wants to check their understanding of part of this codebase. You ask th
 1. Look it up with the `arch-swarm` MCP tools:
    - Use `find_component` with the name or id they gave. If they named none, ask which part they want, or offer the top-level subsystems from `get_architecture`.
    - Use `get_dependencies` to see what it uses and what uses it.
-2. If the tools say no diagram exists, tell the user to build one first ("Build the Arch Swarm diagram for this project") and stop.
+2. If the tools say no diagram exists, tell the user to build one first ("Build the UnderstandBtr diagram for this project") and stop.
 3. If the diagram is marked out of date for this component, say so in one line and carry on.
 4. **Read the anchored code** (the `file:start-end` locations) so your questions and marking come from the real code, not the summary.
 

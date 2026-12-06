@@ -180,7 +180,7 @@ export function renderPrCommentMarkdown(
 
   const lines: string[] = [
     ARCH_SWARM_COMMENT_MARKER,
-    `## Arch Swarm: Architecture Diff (\`${diff.baseRef}\` → \`${diff.headRef}\`)`,
+    `## UnderstandBtr: Architecture Diff (\`${diff.baseRef}\` → \`${diff.headRef}\`)`,
     '',
     diff.highLevelSummary,
     '',

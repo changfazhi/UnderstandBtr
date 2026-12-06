@@ -1,6 +1,6 @@
 {
   "name": "arch-swarm",
-  "displayName": "Arch Swarm",
+  "displayName": "UnderstandBtr",
   "description": "Interactive multi-level codebase architecture visualization and code inspection powered by BYOK LLM swarms.",
   "version": "0.1.0",
   "publisher": "changfazhi",
@@ -48,35 +48,35 @@
     "commands": [
       {
         "command": "archSwarm.openDiagram",
-        "title": "Arch Swarm: Open Architecture Diagram"
+        "title": "UnderstandBtr: Open Architecture Diagram"
       },
       {
         "command": "archSwarm.analyzeCodebase",
-        "title": "Arch Swarm: Analyze Codebase"
+        "title": "UnderstandBtr: Analyze Codebase"
       },
       {
         "command": "archSwarm.startQuiz",
-        "title": "Arch Swarm: Start Architecture Quiz"
+        "title": "UnderstandBtr: Start Architecture Quiz"
       },
       {
         "command": "archSwarm.compareBranchDiff",
-        "title": "Arch Swarm: Compare Branch / PR Architecture"
+        "title": "UnderstandBtr: Compare Branch / PR Architecture"
       },
       {
         "command": "archSwarm.configureApiKey",
-        "title": "Arch Swarm: Configure LLM API Key"
+        "title": "UnderstandBtr: Configure LLM API Key"
       },
       {
         "command": "archSwarm.selectProvider",
-        "title": "Arch Swarm: Select Active LLM Provider"
+        "title": "UnderstandBtr: Select Active LLM Provider"
       },
       {
         "command": "archSwarm.shareWithAgents",
-        "title": "Arch Swarm: Share Diagram with Coding Agents"
+        "title": "UnderstandBtr: Share Diagram with Coding Agents"
       }
     ],
     "configuration": {
-      "title": "Arch Swarm",
+      "title": "UnderstandBtr",
       "properties": {
         "archSwarm.models.anthropic.strong": {
           "type": "string",
