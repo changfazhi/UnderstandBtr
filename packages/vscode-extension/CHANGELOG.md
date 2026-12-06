@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (pre-release)
+## 0.2.0
 
-First public release, on Open VSX.
+First public release, on the VS Code Marketplace and Open VSX. Transit-map redesign, and the product is now called UnderstandBtr.
 
 - Multi-agent architecture analysis (Cartographer, Explorers, Synthesizer) with live diagram updates.
 - Verified code anchors, incremental refresh, architecture quiz, and branch / PR architecture diff.

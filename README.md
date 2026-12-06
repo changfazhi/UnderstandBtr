@@ -13,7 +13,7 @@ It works two ways. Pick whichever fits you:
 
 Both share the same diagram file (`.arch-swarm/graph.json` in your project), so you can use both.
 
-> **Status: pre-release.** The npm package and the editor extension (VS Code Marketplace and Open VSX) are being published for `v0.1.0`. Until then, follow [Before the first release](#before-the-first-release-install-from-source).
+> **Status:** the editor extension is published on the VS Code Marketplace and Open VSX. The npm package for the MCP server is not published yet; until it is, follow [Before the first release](#before-the-first-release-install-from-source) for setup A.
 
 ---
 
