@@ -123,6 +123,9 @@ async function main(): Promise<void> {
   const viewerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'viewer');
   const viewer = new ViewerServer({ viewerDir });
 
+  /** The user's .gitignore answer per project, remembered for this agent session so refreshes don't re-ask. */
+  const gitignoreAnswers = new Map<string, boolean>();
+
   /** Opens (or refreshes) the interactive diagram in the browser; returns lines for the tool result. */
   async function showDiagram(root: string): Promise<string[]> {
     if (!existsSync(path.join(viewerDir, 'index.html'))) {
@@ -417,7 +420,8 @@ async function main(): Promise<void> {
       const where = await resolveSaveRoot(projectRoot, resolved);
       if ('error' in where) return errorResult(where.error);
 
-      const outcome = await saveArchitecture(where.root, graph, addToGitignore);
+      if (addToGitignore !== undefined) gitignoreAnswers.set(where.root, addToGitignore);
+      const outcome = await saveArchitecture(where.root, graph, addToGitignore ?? gitignoreAnswers.get(where.root));
       if (outcome.status === 'invalid') {
         return errorResult(
           `Not saved: the diagram has ${outcome.errors.length} problem${outcome.errors.length === 1 ? '' : 's'}. Fix them and call save_architecture again.\n` +
