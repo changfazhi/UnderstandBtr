@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { installReport, installSkill, SKILL_NAME } from './install.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -31,9 +35,13 @@ MCP server that lets coding agents query and build an Arch Swarm architecture di
 writes are .arch-swarm/graph.json (+ graph.prev.json backup) and, if you agree, .gitignore.
 
 Usage:
-  npx -y @changfazhi/arch-swarm-mcp [--root <project-dir>]
+  npx -y @changfazhi/arch-swarm-mcp [--root <project-dir>]          start the MCP server (stdio)
+  npx -y @changfazhi/arch-swarm-mcp install-skill [--root <dir>] [--force]
+      install the arch-swarm-analyze skill into the project, so Claude Code, Codex,
+      Cursor and Antigravity can build the diagram themselves (no API key needed)
 
 Options:
+  --force        install-skill: overwrite an existing copy that differs
   --root <dir>   Project folder containing .arch-swarm/graph.json
                  (default: ARCH_SWARM_ROOT, then the client's workspace roots,
                  then the current folder and its parents)
@@ -44,11 +52,21 @@ Tools: get_architecture, find_component, get_dependencies, trace_flow, blast_rad
        save_architecture
 `;
 
-function parseArgs(argv: string[]): { root?: string; help: boolean; version: boolean } {
-  const out: { root?: string; help: boolean; version: boolean } = { help: false, version: false };
+interface Args {
+  command?: string;
+  root?: string;
+  help: boolean;
+  version: boolean;
+  force: boolean;
+}
+
+function parseArgs(argv: string[]): Args {
+  const out: Args = { help: false, version: false, force: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--help' || a === '-h') out.help = true;
+    if (!a.startsWith('-') && !out.command) out.command = a;
+    else if (a === '--force') out.force = true;
+    else if (a === '--help' || a === '-h') out.help = true;
     else if (a === '--version' || a === '-v') out.version = true;
     else if (a === '--root') out.root = argv[++i];
     else if (a.startsWith('--root=')) out.root = a.slice('--root='.length);
@@ -84,6 +102,15 @@ async function main(): Promise<void> {
   }
   if (args.version) {
     process.stdout.write(`${VERSION}\n`);
+    return;
+  }
+  if (args.command === 'install-skill') {
+    runInstallSkill(args);
+    return;
+  }
+  if (args.command) {
+    process.stderr.write(`Unknown command "${args.command}".\n\n${HELP}`);
+    process.exitCode = 1;
     return;
   }
 
@@ -387,6 +414,27 @@ async function main(): Promise<void> {
   );
 
   await server.connect(new StdioServerTransport());
+}
+
+function runInstallSkill(args: Args): void {
+  let root = args.root ? path.resolve(args.root) : process.cwd();
+  if (!args.root) {
+    try {
+      root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim() || root;
+    } catch {
+      // not a git repo: use the current folder
+    }
+  }
+  // dist/index.js -> <package>/skill/arch-swarm-analyze
+  const sourceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skill', SKILL_NAME);
+  installSkill({ root, sourceDir, force: args.force })
+    .then((res) => process.stdout.write(`${installReport(res)}\n`))
+    .catch((err) => {
+      process.stderr.write(`install-skill failed: ${err instanceof Error ? err.message : String(err)}\n`);
+      process.exitCode = 1;
+    });
 }
 
 main().catch((err) => {
