@@ -562,7 +562,10 @@ body,
 
 .shiki-container pre.shiki code,
 .fallback-code code {
-  display: block;
+  /* flex column: Shiki puts "\n" text between .line blocks; a flex container
+     drops those whitespace-only nodes, so lines aren't double-spaced */
+  display: flex;
+  flex-direction: column;
 }
 
 .shiki-container .line,
