@@ -1,5 +1,14 @@
+import { useEffect, useState } from 'react';
 import type { LlmProvider } from '@arch-swarm/core/browser';
 import {
+  getHostMode,
+  onViewerEditors,
+  setSelectedEditor,
+  type ViewerEditor
+} from '../vscodeApi';
+import {
+  Bot,
+  Code2,
   Brain,
   ChevronRight,
   Flame,
@@ -64,11 +73,13 @@ export function TopBar({
   onComparePrDiff
 }: TopBarProps) {
   const isConfigured = configuredProviders.includes(activeProvider);
+  const isViewer = getHostMode() === 'viewer';
   const changedCount = staleStatus.changedFiles.length;
+  const refreshVerb = isViewer ? 'Copy refresh prompt' : 'Refresh';
   const staleLabel =
     changedCount > 0
-      ? `${changedCount} ${changedCount === 1 ? 'file' : 'files'} changed · Refresh`
-      : 'Stale · Refresh';
+      ? `${changedCount} ${changedCount === 1 ? 'file' : 'files'} changed · ${refreshVerb}`
+      : `Stale · ${refreshVerb}`;
 
   return (
     <header className="top-bar">
@@ -117,6 +128,9 @@ export function TopBar({
         )}
       </div>
 
+      {isViewer ? (
+        <ViewerControls />
+      ) : (
       <div className="top-bar-right">
         <button
           type="button"
@@ -196,6 +210,54 @@ export function TopBar({
           {isAnalyzing ? 'Analyzing...' : 'Analyze Codebase'}
         </button>
       </div>
+      )}
     </header>
+  );
+}
+
+/** Browser-viewer toolbar: only what works without an API key. */
+function ViewerControls() {
+  const [editors, setEditors] = useState<ViewerEditor[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      onViewerEditors((list, current) => {
+        setEditors(list);
+        setSelected(current);
+      }),
+    []
+  );
+
+  return (
+    <div className="top-bar-right">
+      <span
+        className="workspace-pill"
+        title="Built by your coding agent. Ask it to refresh the diagram after code changes."
+      >
+        <Bot size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+        Agent view
+      </span>
+
+      <div className="provider-group" title="Editor used by “Open in editor”">
+        <Code2 size={13} />
+        {editors.length > 0 ? (
+          <select
+            className="provider-select"
+            aria-label="Editor"
+            value={selected ?? ''}
+            onChange={(e) => setSelectedEditor(e.target.value)}
+          >
+            {editors.map((editor) => (
+              <option key={editor.id} value={editor.id}>
+                {editor.label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span style={{ fontSize: 12, opacity: 0.75 }}>No editor found</span>
+        )}
+      </div>
+    </div>
   );
 }
