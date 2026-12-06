@@ -151,6 +151,50 @@ export class ArchPanel {
     });
   }
 
+  /**
+   * If a coding agent saved a newer diagram to `.arch-swarm/graph.json`, ask whether to load it.
+   * Runs after the panel has rendered, so the prompt never blocks the diagram.
+   */
+  private async offerNewerSharedGraph(
+    workspaceRoot: string,
+    privateGraph: CodebaseGraph | undefined
+  ): Promise<void> {
+    const newer = await this.graphStore.findNewerSharedGraph(workspaceRoot, privateGraph);
+    if (!newer || this.disposed) return;
+
+    const byAgent = newer.generatedBy === 'agent';
+    const choice = await vscode.window.showInformationMessage(
+      byAgent
+        ? 'A newer diagram built by a coding agent was found in .arch-swarm/. Load it?'
+        : 'A newer Arch Swarm diagram was found in .arch-swarm/. Load it?',
+      'Load',
+      'Not now'
+    );
+    if (choice !== 'Load') {
+      await this.graphStore.dismissSharedGraph(workspaceRoot, newer);
+      return;
+    }
+    if (this.disposed) return;
+
+    // Keep it privately as well (it is already in .arch-swarm/, so no need to share again).
+    await this.graphStore.saveGraph(workspaceRoot, newer);
+    this.currentGraph = newer;
+    this.lastChangedFiles = [];
+    await this.postMessage({
+      type: 'init',
+      graph: newer,
+      configuredProviders: await this.secrets.getConfiguredProviders(),
+      activeProvider: this.secrets.getActiveProvider(),
+      workspaceName: this.getWorkspaceName()
+    });
+    await this.checkAndPostStaleStatus(workspaceRoot, newer);
+    await this.postMessage({
+      type: 'toast',
+      level: 'info',
+      message: byAgent ? 'Loaded the diagram built by your coding agent.' : 'Loaded the newer diagram from .arch-swarm/.'
+    });
+  }
+
   public dispose(): void {
     this.disposed = true;
     this.cancelActiveSwarm();
@@ -205,6 +249,10 @@ export class ArchPanel {
 
         if (workspaceRoot && cachedGraph) {
           await this.checkAndPostStaleStatus(workspaceRoot, cachedGraph);
+        }
+
+        if (workspaceRoot) {
+          void this.offerNewerSharedGraph(workspaceRoot, cachedGraph);
         }
 
         if (this.pendingAction) {
