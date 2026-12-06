@@ -99,7 +99,7 @@ function HighlightedSnippet({ snippet }: HighlightedSnippetProps) {
     const highlight = async (targetLang: string) =>
       codeToHtml(snippet.code, {
         lang: targetLang,
-        theme: 'github-dark-default',
+        theme: 'github-light-default',
         transformers: [
           {
             line(node, line) {
@@ -231,12 +231,12 @@ export function CodeDrawer({ selection, diffContext, onClose }: CodeDrawerProps)
                 <span className={`kind-badge kind-${selection.node.kind}`}>
                   {selection.node.kind}
                 </span>
-                <span>Level {selection.node.level} Subsystem</span>
+                <span>{selection.node.level === 1 ? 'Subsystem' : 'Component'}</span>
               </>
             ) : (
               <>
                 <GitCommitHorizontal size={13} />
-                <span>{selection.edge.flowType.toUpperCase()} FLOW</span>
+                <span>{selection.edge.flowType} connection</span>
               </>
             )}
             {diffStatus && (
@@ -266,7 +266,7 @@ export function CodeDrawer({ selection, diffContext, onClose }: CodeDrawerProps)
       )}
 
       {selection.kind === 'node' && getHostMode() === 'viewer' && (
-        <div className="drawer-anchor-actions" style={{ padding: '0 16px 10px' }}>
+        <div className="drawer-actions">
           <button
             type="button"
             className="btn btn-secondary"

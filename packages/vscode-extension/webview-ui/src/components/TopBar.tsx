@@ -15,7 +15,7 @@ import {
   GitCompareArrows,
   KeyRound,
   Loader2,
-  Network,
+  Waypoints,
   RefreshCw,
   Sparkles
 } from 'lucide-react';
@@ -85,8 +85,8 @@ export function TopBar({
     <header className="top-bar">
       <div className="top-bar-left">
         <div className="brand-mark">
-          <Network size={15} />
-          <span>Arch Swarm</span>
+          <Waypoints size={17} aria-hidden />
+          <span>UnderstandBtr</span>
         </div>
 
         <span className="workspace-pill" title={workspaceName}>
@@ -99,7 +99,7 @@ export function TopBar({
             className={`breadcrumb-btn${currentSubsystemLabel === null ? ' active' : ''}`}
             onClick={onNavigateRoot}
           >
-            System Overview
+            System overview
           </button>
 
           {currentSubsystemLabel && (
@@ -232,15 +232,15 @@ function ViewerControls() {
   return (
     <div className="top-bar-right">
       <span
-        className="workspace-pill"
+        className="agent-view-tag"
         title="Built by your coding agent. Ask it to refresh the diagram after code changes."
       >
-        <Bot size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-        Agent view
+        <Bot size={14} aria-hidden />
+        Built by your agent
       </span>
 
       <div className="provider-group" title="Editor used by “Open in editor”">
-        <Code2 size={13} />
+        <Code2 size={14} aria-hidden />
         {editors.length > 0 ? (
           <select
             className="provider-select"

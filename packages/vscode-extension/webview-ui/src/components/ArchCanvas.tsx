@@ -21,7 +21,9 @@ import type {
   ArchNode,
   CodebaseGraph,
   DiffStatus,
+  EdgeFlowType,
   GraphDiff,
+  NodeKind,
   QuizMasteryMap
 } from '@arch-swarm/core/browser';
 import {
@@ -37,8 +39,10 @@ import {
   X
 } from 'lucide-react';
 import {
-  getDiffEdgeStyle,
-  getFlowTypeColor,
+  computeEdgeVisual,
+  FLOW_TYPE_DASH,
+  getKindLineColor,
+  KIND_LABELS,
   layoutArchGraph,
   NODE_HEIGHT,
   NODE_WIDTH,
@@ -73,6 +77,7 @@ function ArchNodeCard({ data }: NodeProps<ArchFlowNode>) {
     hasChildren,
     childCount,
     isSelected,
+    isDimmed,
     quizStepNumber,
     quizState,
     masteryPercent,
@@ -85,7 +90,9 @@ function ArchNodeCard({ data }: NodeProps<ArchFlowNode>) {
 
   const cardClasses = [
     'arch-node-card',
+    `kind-${archNode.kind}`,
     isSelected ? 'selected' : '',
+    isDimmed ? 'dimmed' : '',
     isExploring ? 'exploring' : '',
     quizState ? `quiz-${quizState}` : '',
     diffStatus ? `diff-${diffStatus}` : '',
@@ -95,7 +102,10 @@ function ArchNodeCard({ data }: NodeProps<ArchFlowNode>) {
     .join(' ');
 
   return (
-    <div className={cardClasses} style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}>
+    <div
+      className={cardClasses}
+      style={{ width: NODE_WIDTH, height: NODE_HEIGHT, ['--line' as string]: getKindLineColor(archNode.kind) }}
+    >
       <Handle type="target" position={Position.Left} className="arch-handle" />
 
       {quizStepNumber !== undefined && (
@@ -104,51 +114,103 @@ function ArchNodeCard({ data }: NodeProps<ArchFlowNode>) {
         </span>
       )}
 
-      {diffSymbol && diffStatus && (
-        <span className={`diff-corner-badge diff-badge-${diffStatus}`} title={`Status: ${diffStatus}`}>
-          {diffSymbol}
-        </span>
-      )}
-
-      <div className="arch-node-header">
-        <span className={`kind-badge kind-${archNode.kind}`}>{archNode.kind}</span>
-        <div className="arch-node-header-right">
+      <div className="arch-node-strip">
+        <span className="arch-node-kind">{KIND_LABELS[archNode.kind] ?? archNode.kind}</span>
+        <span className="arch-node-strip-right">
+          {diffSymbol && diffStatus && (
+            <span className={`diff-corner-badge diff-badge-${diffStatus}`} title={`Status: ${diffStatus}`}>
+              {diffSymbol}
+            </span>
+          )}
           {masteryPercent !== undefined && masteryTier && (
-            <span
-              className={`mastery-pill mastery-pill-${masteryTier}`}
-              title={`Quiz mastery: ${masteryPercent}%`}
-            >
+            <span className={`mastery-pill mastery-pill-${masteryTier}`} title={`Quiz mastery: ${masteryPercent}%`}>
               {masteryPercent}%
             </span>
           )}
           {isExploring ? (
             <span className="exploring-badge" title="Agent is exploring this subsystem">
               <span className="pulse-dot" />
-              Exploring...
+              Exploring
             </span>
           ) : (
-            <span className="anchor-count" title="Linked code anchors">
-              <FileCode2 size={12} />
+            <span
+              className="anchor-count"
+              title={`${archNode.anchors.length} linked code location${archNode.anchors.length === 1 ? '' : 's'}`}
+            >
+              <FileCode2 size={12} aria-hidden />
               {archNode.anchors.length}
             </span>
           )}
-        </div>
+        </span>
       </div>
 
-      <div className="arch-node-title">{archNode.label}</div>
-      <div className="arch-node-summary">{archNode.summary}</div>
+      <div className="arch-node-body">
+        <div className="arch-node-title">{archNode.label}</div>
+        <div className="arch-node-summary">{archNode.summary}</div>
+      </div>
 
       {hasChildren && (
         <div className="arch-node-footer">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Layers size={12} />
-            Double-click to drill in ({childCount})
-          </span>
-          <ChevronRight size={13} />
+          <Layers size={12} aria-hidden />
+          <span>{childCount} components</span>
+          <span className="arch-node-footer-hint">double-click to open</span>
+          <ChevronRight size={13} aria-hidden />
         </div>
       )}
 
       <Handle type="source" position={Position.Right} className="arch-handle" />
+    </div>
+  );
+}
+
+/** Flow types drawn with the same line style share one legend entry. */
+function groupFlowsByDash(flows: EdgeFlowType[]): { flow: EdgeFlowType; label: string }[] {
+  const groups = new Map<string, { flow: EdgeFlowType; names: string[] }>();
+  for (const flow of flows) {
+    const key = FLOW_TYPE_DASH[flow] ?? 'solid';
+    const group = groups.get(key);
+    if (group) group.names.push(flow);
+    else groups.set(key, { flow, names: [flow] });
+  }
+  return [...groups.values()].map(({ flow, names }) => ({ flow, label: names.join(' / ') }));
+}
+
+/** Line colours by kind and line styles by flow type, for what is on screen now. */
+function Legend({ kinds, flows }: { kinds: NodeKind[]; flows: EdgeFlowType[] }) {
+  if (kinds.length === 0) return null;
+  return (
+    <div className="map-legend" aria-label="Legend">
+      <div className="map-legend-group">
+        {kinds.map((kind) => (
+          <span key={kind} className="map-legend-item">
+            <svg width="22" height="8" aria-hidden>
+              <line x1="2" y1="4" x2="20" y2="4" stroke={getKindLineColor(kind)} strokeWidth="4" strokeLinecap="round" />
+            </svg>
+            {KIND_LABELS[kind]}
+          </span>
+        ))}
+      </div>
+      {flows.length > 0 && (
+        <div className="map-legend-group">
+          {groupFlowsByDash(flows).map(({ flow, label }) => (
+            <span key={flow} className="map-legend-item">
+              <svg width="26" height="8" aria-hidden>
+                <line
+                  x1="2"
+                  y1="4"
+                  x2="24"
+                  y2="4"
+                  stroke="#4a5260"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeDasharray={FLOW_TYPE_DASH[flow]}
+                />
+              </svg>
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -188,7 +250,8 @@ export interface ArchCanvasProps {
   onSelectEdge: (edge: ArchEdge) => void;
   onClearSelection: () => void;
   onDrillIn: (parentId: string) => void;
-  onNavigateRoot: () => void;
+  /** Breadcrumb navigation lives in the top bar; kept for callers */
+  onNavigateRoot?: () => void;
 }
 
 export function ArchCanvas({
@@ -209,8 +272,7 @@ export function ArchCanvas({
   onSelectNode,
   onSelectEdge,
   onClearSelection,
-  onDrillIn,
-  onNavigateRoot
+  onDrillIn
 }: ArchCanvasProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState<ArchFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<ArchFlowEdge>([]);
@@ -258,10 +320,6 @@ export function ArchCanvas({
     return counts;
   }, [allNodes]);
 
-  const currentParentNode = useMemo(() => {
-    if (!currentParentId) return null;
-    return allNodes.find((n) => n.id === currentParentId) ?? null;
-  }, [allNodes, currentParentId]);
 
   const { visibleNodes, visibleEdges } = useMemo(() => {
     const levelNodes =
@@ -302,10 +360,37 @@ export function ArchCanvas({
     return { visibleNodes: filteredNodes, visibleEdges: filteredEdges };
   }, [allNodes, allEdges, currentParentId, graphDiff, focusDiffChanges, nodeDiffStatusMap, edgeDiffStatusMap]);
 
+  /** Stations on the lit lines: the selected station and its neighbours, or a selected route's ends. */
+  const litIds = useMemo(() => {
+    if (quizOverlay.active) return null;
+    if (selectedNodeId) {
+      const ids = new Set<string>([selectedNodeId]);
+      for (const e of visibleEdges) {
+        if (e.source === selectedNodeId) ids.add(e.target);
+        if (e.target === selectedNodeId) ids.add(e.source);
+      }
+      return ids;
+    }
+    if (selectedEdgeId) {
+      const e = visibleEdges.find((edge) => edge.id === selectedEdgeId);
+      return e ? new Set<string>([e.source, e.target]) : null;
+    }
+    return null;
+  }, [quizOverlay.active, selectedNodeId, selectedEdgeId, visibleEdges]);
+
+  const legend = useMemo(() => {
+    const order: NodeKind[] = ['ui', 'api', 'service', 'data', 'infra', 'shared'];
+    const flowOrder: EdgeFlowType[] = ['request', 'data', 'event', 'import'];
+    const kinds = new Set(visibleNodes.map((n) => n.kind));
+    const flows = new Set(visibleEdges.map((e) => e.flowType));
+    return { kinds: order.filter((k) => kinds.has(k)), flows: flowOrder.filter((f) => flows.has(f)) };
+  }, [visibleNodes, visibleEdges]);
+
   const decorateNodeData = useCallback(
     (node: ArchFlowNode): ArchFlowNode => {
       const id = node.id;
       const isSelected = !quizOverlay.active && id === selectedNodeId;
+      const isDimmed = litIds !== null && !litIds.has(id);
       const diffStatus = nodeDiffStatusMap?.get(id);
 
       let masteryPercent: number | undefined;
@@ -350,6 +435,7 @@ export function ArchCanvas({
         data: {
           ...node.data,
           isSelected,
+          isDimmed,
           diffStatus,
           masteryPercent,
           quizStepNumber,
@@ -357,7 +443,7 @@ export function ArchCanvas({
         }
       };
     },
-    [selectedNodeId, nodeDiffStatusMap, showMastery, masteryMap, quizOverlay]
+    [selectedNodeId, litIds, nodeDiffStatusMap, showMastery, masteryMap, quizOverlay]
   );
 
   const runLayout = useCallback(async () => {
@@ -452,7 +538,6 @@ export function ArchCanvas({
       prev.map((edge) => {
         const archEdge = edge.data?.archEdge;
         const diffStatus = edgeDiffStatusMap?.get(edge.id);
-        const baseColor = archEdge ? getFlowTypeColor(archEdge.flowType) : '#94a3b8';
         const isConnectedToSelectedNode =
           !quizOverlay.active &&
           selectedNodeId !== null &&
@@ -463,46 +548,28 @@ export function ArchCanvas({
           !quizOverlay.active &&
           (selectedNodeId !== null || selectedEdgeId !== null) &&
           !isHighlighted;
-
-        let stroke = isHighlighted ? '#93c5fd' : baseColor;
-        let strokeWidth = isHighlighted ? 2.5 : 1.75;
-        let opacity = isDimmed ? 0.25 : 0.95;
-        let strokeDasharray: string | undefined;
-
-        if (diffStatus) {
-          const diffStyle = getDiffEdgeStyle(diffStatus);
-          stroke = isHighlighted ? '#93c5fd' : diffStyle.stroke;
-          strokeWidth = isHighlighted ? 2.75 : diffStyle.strokeWidth;
-          opacity = isHighlighted ? 1 : diffStyle.opacity;
-          strokeDasharray = diffStyle.strokeDasharray;
-        }
+        const visual = computeEdgeVisual({
+          sourceKind: edge.data?.sourceKind,
+          flowType: archEdge?.flowType ?? 'request',
+          diffStatus,
+          isHighlighted,
+          isDimmed
+        });
 
         return {
           ...edge,
-          animated: isHighlighted || diffStatus === 'added',
+          animated: visual.animated,
+          zIndex: isHighlighted ? 2 : isDimmed ? 0 : 1,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: stroke,
-            width: 18,
-            height: 18
+            color: visual.markerColor,
+            width: 14,
+            height: 14
           },
-          style: {
-            ...edge.style,
-            stroke,
-            strokeWidth,
-            opacity,
-            strokeDasharray
-          },
-          labelStyle: {
-            fill: isHighlighted ? '#ffffff' : '#cbd5e1',
-            fontWeight: isHighlighted ? 600 : 400,
-            fontSize: 11,
-            opacity: diffStatus === 'unchanged' && !isHighlighted ? 0.45 : isDimmed ? 0.35 : 1
-          },
-          labelBgStyle: {
-            fill: '#161b22',
-            fillOpacity: isDimmed ? 0.45 : 0.92
-          }
+          style: { ...edge.style, ...visual.style },
+          labelStyle: visual.labelStyle,
+          labelBgStyle: visual.labelBgStyle,
+          data: edge.data ? { ...edge.data, highlighted: isHighlighted } : edge.data
         };
       })
     );
@@ -561,29 +628,11 @@ export function ArchCanvas({
         maxZoom={1.75}
         proOptions={{ hideAttribution: true }}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1}
-          color="rgba(148, 163, 184, 0.18)"
-        />
-        <Controls showInteractive={false} />
-
-        {currentParentNode && (
-          <Panel position="top-left">
-            <div className="canvas-level-bar">
-              <button
-                type="button"
-                className="breadcrumb-btn"
-                onClick={onNavigateRoot}
-              >
-                System Overview
-              </button>
-              <ChevronRight size={13} className="breadcrumb-sep" />
-              <span className="breadcrumb-btn active">{currentParentNode.label}</span>
-            </div>
-          </Panel>
-        )}
+        <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="#cdd2d9" />
+        <Controls showInteractive={false} position="bottom-right" />
+        <Panel position="bottom-left">
+          <Legend kinds={legend.kinds} flows={legend.flows} />
+        </Panel>
 
         {graphDiff && (
           <Panel position="top-center">
