@@ -9,6 +9,7 @@ import type {
   ResolvedCodeSnippet
 } from '@arch-swarm/core/browser';
 import {
+  Brain,
   ExternalLink,
   FileCode2,
   FileDiff,
@@ -16,7 +17,13 @@ import {
   Loader2,
   X
 } from 'lucide-react';
-import { onExtensionMessage, postToExtension } from '../vscodeApi';
+import {
+  buildQuizPrompt,
+  copyPromptForAgent,
+  getHostMode,
+  onExtensionMessage,
+  postToExtension
+} from '../vscodeApi';
 
 export type SelectedElement =
   | { kind: 'node'; node: ArchNode }
@@ -258,6 +265,20 @@ export function CodeDrawer({ selection, diffContext, onClose }: CodeDrawerProps)
         <div className="drawer-summary">{selection.node.summary}</div>
       )}
 
+      {selection.kind === 'node' && getHostMode() === 'viewer' && (
+        <div className="drawer-anchor-actions" style={{ padding: '0 16px 10px' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => void copyPromptForAgent(buildQuizPrompt(selection.node), 'start the quiz')}
+            title="Copies a prompt; paste it into your coding agent and it will quiz you on this component"
+          >
+            <Brain size={13} />
+            Quiz me on this
+          </button>
+        </div>
+      )}
+
       {diffContext && (changeSummary || changedFiles.length > 0) && (
         <div className="drawer-diff-section">
           <div className="drawer-diff-heading">
@@ -344,7 +365,7 @@ export function CodeDrawer({ selection, diffContext, onClose }: CodeDrawerProps)
                 }
               >
                 <ExternalLink size={13} />
-                Open in IDE
+                {getHostMode() === 'viewer' ? 'Open in editor' : 'Open in IDE'}
               </button>
             </div>
           </div>
