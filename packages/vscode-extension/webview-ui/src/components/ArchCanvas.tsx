@@ -11,9 +11,11 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  type EdgeTypes,
   type NodeProps,
   type NodeTypes
 } from '@xyflow/react';
+import { RoutedEdge } from './RoutedEdge';
 import type {
   ArchEdge,
   ArchNode,
@@ -38,6 +40,8 @@ import {
   getDiffEdgeStyle,
   getFlowTypeColor,
   layoutArchGraph,
+  NODE_HEIGHT,
+  NODE_WIDTH,
   type ArchFlowEdge,
   type ArchFlowNode,
   type QuizNodeVisualState
@@ -91,7 +95,7 @@ function ArchNodeCard({ data }: NodeProps<ArchFlowNode>) {
     .join(' ');
 
   return (
-    <div className={cardClasses}>
+    <div className={cardClasses} style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}>
       <Handle type="target" position={Position.Left} className="arch-handle" />
 
       {quizStepNumber !== undefined && (
@@ -151,6 +155,10 @@ function ArchNodeCard({ data }: NodeProps<ArchFlowNode>) {
 
 const nodeTypes: NodeTypes = {
   archNode: ArchNodeCard
+};
+
+const edgeTypes: EdgeTypes = {
+  routed: RoutedEdge
 };
 
 export interface QuizOverlayState {
@@ -514,6 +522,7 @@ export function ArchCanvas({
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodesDraggable={!layoutFrozen}

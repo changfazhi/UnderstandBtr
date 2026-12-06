@@ -3,7 +3,47 @@ import { MarkerType, Position, type Edge, type Node } from '@xyflow/react';
 import type { ArchEdge, ArchNode, DiffStatus, EdgeFlowType } from '@arch-swarm/core/browser';
 
 export const NODE_WIDTH = 280;
-export const NODE_HEIGHT = 152;
+/** Cards are rendered at exactly this size, so ELK's routes and label slots match what's drawn. */
+export const NODE_HEIGHT = 172;
+
+/** Edge labels wrap at this width (px) in the diagram; ELK reserves room for them. */
+export const EDGE_LABEL_MAX_WIDTH = 180;
+const EDGE_LABEL_FONT_PX = 11;
+const EDGE_LABEL_LINE_PX = 15;
+const EDGE_LABEL_PAD_X = 8;
+const EDGE_LABEL_PAD_Y = 4;
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** ELK's route for one edge, valid while both end nodes stay where ELK put them. */
+export interface EdgeRoute {
+  points: Point[];
+  labelCenter?: Point;
+  labelWidth?: number;
+  sourcePos: Point;
+  targetPos: Point;
+}
+
+/** Rough text width for an 11px UI font (no DOM measuring during layout). */
+function estimateTextWidth(text: string): number {
+  let w = 0;
+  for (const ch of text) {
+    w += /[A-Z]/.test(ch) ? 7.2 : /[il.,:;'|!]/.test(ch) ? 3.2 : /[mw]/.test(ch) ? 8.6 : /\s/.test(ch) ? 3.1 : 6.1;
+  }
+  return w * (EDGE_LABEL_FONT_PX / 11);
+}
+
+export function estimateEdgeLabelSize(text: string): { width: number; height: number } {
+  const raw = estimateTextWidth(text);
+  const lines = Math.max(1, Math.ceil(raw / EDGE_LABEL_MAX_WIDTH));
+  return {
+    width: Math.ceil(Math.min(raw, EDGE_LABEL_MAX_WIDTH) + EDGE_LABEL_PAD_X * 2),
+    height: lines * EDGE_LABEL_LINE_PX + EDGE_LABEL_PAD_Y * 2
+  };
+}
 
 export type QuizNodeVisualState = 'selected' | 'correct' | 'wrong' | 'missed';
 
@@ -23,6 +63,7 @@ export type ArchFlowNode = Node<ArchFlowNodeData, 'archNode'>;
 export interface ArchFlowEdgeData extends Record<string, unknown> {
   archEdge: ArchEdge;
   diffStatus?: DiffStatus;
+  route?: EdgeRoute;
 }
 
 export type ArchFlowEdge = Edge<ArchFlowEdgeData>;
@@ -84,25 +125,39 @@ export async function layoutArchGraph(
       'elk.algorithm': 'layered',
       'elk.direction': 'RIGHT',
       'elk.edgeRouting': 'ORTHOGONAL',
-      'elk.spacing.nodeNode': '48',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '96',
-      'elk.layered.spacing.edgeNodeBetweenLayers': '36',
+      'elk.spacing.nodeNode': '56',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '120',
+      'elk.layered.spacing.edgeNodeBetweenLayers': '32',
+      'elk.spacing.edgeEdge': '18',
+      'elk.layered.spacing.edgeEdgeBetweenLayers': '18',
+      'elk.spacing.edgeNode': '24',
+      'elk.spacing.edgeLabel': '6',
+      // Labels become real layout objects: ELK leaves room for them between layers,
+      // so a label can never sit under a card.
+      'elk.edgeLabels.placement': 'CENTER',
+      'elk.edgeLabels.inline': 'false',
       'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
-      'elk.padding': '[top=24,left=24,bottom=24,right=24]'
+      'elk.layered.mergeEdges': 'false',
+      'elk.padding': '[top=32,left=32,bottom=32,right=32]'
     },
     children: visibleNodes.map((node) => ({
       id: node.id,
       width: NODE_WIDTH,
       height: NODE_HEIGHT
     })),
-    edges: validEdges.map((edge) => ({
-      id: edge.id,
-      sources: [edge.source],
-      targets: [edge.target]
-    }))
+    edges: validEdges.map((edge) => {
+      const size = estimateEdgeLabelSize(edge.label ?? '');
+      return {
+        id: edge.id,
+        sources: [edge.source],
+        targets: [edge.target],
+        labels: edge.label ? [{ id: `${edge.id}__label`, text: edge.label, width: size.width, height: size.height }] : []
+      };
+    })
   };
 
   const positionMap = new Map<string, { x: number; y: number }>();
+  const routeMap = new Map<string, Omit<EdgeRoute, 'sourcePos' | 'targetPos'>>();
 
   try {
     const layouted = await elk.layout(elkGraph);
@@ -110,6 +165,24 @@ export async function layoutArchGraph(
       positionMap.set(child.id, {
         x: child.x ?? 0,
         y: child.y ?? 0
+      });
+    }
+    for (const e of (layouted.edges ?? []) as Array<{
+      id: string;
+      sections?: Array<{ startPoint: Point; endPoint: Point; bendPoints?: Point[] }>;
+      labels?: Array<{ x?: number; y?: number; width?: number; height?: number }>;
+    }>) {
+      const section = e.sections?.[0];
+      if (!section) continue;
+      const label = e.labels?.[0];
+      routeMap.set(e.id, {
+        points: [section.startPoint, ...(section.bendPoints ?? []), section.endPoint],
+        ...(label && label.x !== undefined && label.y !== undefined
+          ? {
+              labelCenter: { x: label.x + (label.width ?? 0) / 2, y: label.y + (label.height ?? 0) / 2 },
+              labelWidth: label.width
+            }
+          : {})
       });
     }
   } catch {
@@ -170,7 +243,7 @@ export async function layoutArchGraph(
       id: archEdge.id,
       source: archEdge.source,
       target: archEdge.target,
-      type: 'smoothstep',
+      type: 'routed',
       label: archEdge.label,
       animated: isHighlighted || diffStatus === 'added',
       markerEnd: {
@@ -199,7 +272,16 @@ export async function layoutArchGraph(
       labelBgBorderRadius: 4,
       data: {
         archEdge,
-        diffStatus
+        diffStatus,
+        ...(routeMap.has(archEdge.id)
+          ? {
+              route: {
+                ...routeMap.get(archEdge.id)!,
+                sourcePos: positionMap.get(archEdge.source) ?? { x: 0, y: 0 },
+                targetPos: positionMap.get(archEdge.target) ?? { x: 0, y: 0 }
+              }
+            }
+          : {})
       }
     };
   });
