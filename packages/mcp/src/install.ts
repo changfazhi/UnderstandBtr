@@ -1,12 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-export const SKILL_NAME = 'arch-swarm-analyze';
-
-/** Skill folders, relative to the project root. */
-export const SKILL_TARGETS = [
-  { dir: path.join('.agents', 'skills', SKILL_NAME), agents: 'Codex, Cursor, Antigravity' },
-  { dir: path.join('.claude', 'skills', SKILL_NAME), agents: 'Claude Code' }
+/** Where each agent reads project skills from, relative to the project root. */
+export const SKILL_ROOTS = [
+  { dir: path.join('.agents', 'skills'), agents: 'Codex, Cursor, Antigravity' },
+  { dir: path.join('.claude', 'skills'), agents: 'Claude Code' }
 ] as const;
 
 async function listFiles(dir: string, base = dir): Promise<string[]> {
@@ -35,21 +33,42 @@ export interface InstallResult {
 }
 
 /**
- * Copies the bundled skill into the project for every supported agent.
- * An existing copy that differs is left alone unless `force` is set.
+ * Copies every bundled skill (each subfolder of `sourceRoot` with a SKILL.md) into the project
+ * for every supported agent. An existing copy that differs is left alone unless `force` is set.
  */
-export async function installSkill(options: {
+export async function installSkills(options: {
   root: string;
-  sourceDir: string;
+  sourceRoot: string;
   force?: boolean;
 }): Promise<InstallResult> {
   const root = path.resolve(options.root);
-  const files = await listFiles(options.sourceDir);
-  if (!files.includes('SKILL.md')) throw new Error(`Skill source ${options.sourceDir} has no SKILL.md.`);
+  const skills = (await fs.readdir(options.sourceRoot, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+  if (skills.length === 0) throw new Error(`No skills found in ${options.sourceRoot}.`);
 
   const targets: InstallResult['targets'] = [];
-  for (const t of SKILL_TARGETS) {
-    const dest = path.join(root, t.dir);
+  for (const skill of skills) {
+    const sourceDir = path.join(options.sourceRoot, skill);
+    const files = await listFiles(sourceDir);
+    if (!files.includes('SKILL.md')) throw new Error(`Skill source ${sourceDir} has no SKILL.md.`);
+    targets.push(...(await installOne(root, sourceDir, skill, files, options.force)));
+  }
+  return { root, targets };
+}
+
+async function installOne(
+  root: string,
+  sourceDir: string,
+  skill: string,
+  files: string[],
+  force: boolean | undefined
+): Promise<InstallResult['targets']> {
+  const options = { sourceDir, force };
+  const targets: InstallResult['targets'] = [];
+  for (const t of SKILL_ROOTS) {
+    const dest = path.join(root, t.dir, skill);
     let exists = false;
     let identical = true;
     for (const f of files) {
@@ -70,11 +89,11 @@ export async function installSkill(options: {
     }
     targets.push({ path: dest, agents: t.agents, state });
   }
-  return { root, targets };
+  return targets;
 }
 
 export function installReport(res: InstallResult): string {
-  const lines = [`Arch Swarm skill "${SKILL_NAME}" in ${res.root}:`];
+  const lines = [`Arch Swarm skills in ${res.root}:`];
   for (const t of res.targets) lines.push(`  ${t.state.padEnd(9)} ${path.relative(res.root, t.path)}  (${t.agents})`);
   lines.push(
     '',
@@ -85,7 +104,8 @@ export function installReport(res: InstallResult): string {
     '       Cursor:       .cursor/mcp.json        {"mcpServers":{"arch-swarm":{"command":"npx","args":["-y","@changfazhi/arch-swarm-mcp"]}}}',
     '       Antigravity:  .agents/mcp_config.json (same JSON as Cursor)',
     '  2. Restart the agent, then ask: "Build the Arch Swarm diagram for this project."',
-    '     Later: "Refresh the Arch Swarm diagram."',
+    '     The interactive diagram opens in your browser when it is saved.',
+    '     Later: "Refresh the Arch Swarm diagram."  or  "Use arch-swarm to quiz me on <component>."',
     '  3. To share the skill with teammates, commit .agents/skills/ and .claude/skills/.'
   );
   return lines.join('\n');

@@ -60,7 +60,12 @@ Call `save_architecture` with:
 Then handle the result:
 - **"Ask the user whether to add .arch-swarm/ to .gitignore"**: ask the user that question in plain words, recommending yes so the diagram isn't committed. Call `save_architecture` again with `addToGitignore` set to their answer. Don't answer for them.
 - **"the diagram has N problems"**: fix each listed problem and call again.
-- **"Saved"**: report the counts, how many anchors were fixed or dropped, and any warnings. Tell the user that opening the Arch Swarm diagram in their editor will offer to load it, and that the arch-swarm tools (`find_component`, `blast_radius` and so on) now work.
+- **"Saved"**: report the counts, how many anchors were fixed or dropped, and any warnings. The tool opens the **interactive diagram in the user's browser** and gives you its link. Tell them it's there, and give them the link in case no tab appeared. In the diagram they can:
+  - click a component to see its code highlighted
+  - open it in their editor
+  - use **"Quiz me on this"** to copy a prompt for you to quiz them
+
+  The Arch Swarm editor extension, if installed, also offers to load the diagram.
 
 ## 2. Refresh
 
