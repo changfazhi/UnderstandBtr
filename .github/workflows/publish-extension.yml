@@ -7,7 +7,8 @@
 # Versions: odd minor (0.1.x, 0.3.x) = pre-release, even minor (0.2.x) = release.
 # Setup (one-time):
 #   - repo secret OVSX_PAT (Open VSX access token)
-#   - repo secret VSCE_PAT (Azure DevOps token with Marketplace > Manage scope)
+#   - VS Code Marketplace: Trusted Publishing policy on publisher `changfazhi`
+#     (marketplace.visualstudio.com/manage) for this repo and workflow file; no token needed.
 #   - npm: publish the first version by hand, then add a Trusted Publisher on npmjs.com
 #     pointing at this repo and this workflow file (publish-extension.yml), allowing `npm publish`.
 
@@ -87,6 +88,9 @@ jobs:
   publish-marketplace:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Marketplace Trusted Publishing (OIDC)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,13 +101,10 @@ jobs:
         with:
           name: release-files
       - name: Publish to the VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
-          if [ -z "$VSCE_PAT" ]; then echo "::error::Repo secret VSCE_PAT is not set."; exit 1; fi
           FLAGS=""
           if [ "${{ needs.build.outputs.prerelease }}" = "true" ]; then FLAGS="--pre-release"; fi
-          npx @vscode/vsce publish --packagePath "${{ needs.build.outputs.vsix }}" $FLAGS
+          npx @vscode/vsce publish --oidc --packagePath "${{ needs.build.outputs.vsix }}" $FLAGS
 
   publish-openvsx:
     needs: build
