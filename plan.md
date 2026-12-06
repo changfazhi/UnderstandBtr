@@ -1,12 +1,16 @@
-# Plan: Publish Arch Swarm to Open VSX + add an MCP server for coding agents
+# Plan: Publish Arch Swarm to Open VSX + MCP server + agent-built diagrams
 
 **Goal:**
 - **Phase 1:** make the Arch Swarm extension installable from the extension store in Cursor, Antigravity, Windsurf and VSCodium (Open VSX). VS Code users install the `.vsix` from the GitHub Release by hand for now.
-- **Phase 2:** let coding agents read the architecture diagram through a read-only MCP server published to npm. The target agents are Claude Code, Codex, Cursor's agent and Antigravity's agent.
+- **Phase 2:** let coding agents read the architecture diagram through an MCP server published to npm. The target agents are Claude Code, Codex, Cursor's agent and Antigravity's agent.
+- **Phase 3:** let those agents **build** the diagram themselves, using the user's existing Codex / Claude Code / Cursor / Antigravity subscription instead of an API key. This exists because a subscription doesn't include API access: ChatGPT and OpenAI API billing are separate.
 
-Both phases ship together and are released automatically when a version tag is pushed to GitHub.
+All three phases ship together in `v0.1.0`, released automatically when a version tag is pushed to GitHub.
 
-**Status (6 Dec 2026):** the code for §4–§6 is implemented locally and **not committed**. Typecheck, build and the 13 MCP tests pass, the `.vsix` packages as a pre-release, and the MCP server works end to end with a real MCP client. Still to do: smoke tests with your API keys and agents (§9), your first npm publish, then commit, push and tag.
+**Status (6 Dec 2026):**
+- Phases 1–2 (§4–§6) are implemented and pushed to `main` (`a900c03`). Typecheck, build and the 13 MCP tests pass, the `.vsix` packages as a pre-release, and the MCP server works end to end with a real MCP client.
+- **Phase 3 (§5d–§5g) is planned, not built.**
+- Still to do before tagging `v0.1.0`: build Phase 3, smoke tests with your API keys and agents (§9), your first npm publish.
 
 ---
 
@@ -31,7 +35,7 @@ Both phases ship together and are released automatically when a version tag is p
 ### Phase 2: MCP server
 | Topic | Decision |
 |---|---|
-| What it does | **Read-only.** It answers questions from the saved diagram and never calls an LLM, so **it needs no API key**. |
+| What it does | Answers questions from the saved diagram and never calls an LLM, so **it needs no API key**. Read-only in Phase 2; Phase 3 adds one write tool, `save_architecture`, which only writes inside `.arch-swarm/` (and `.gitignore` when you agree). |
 | Tools | `get_architecture`, `find_component`, `get_dependencies` + `trace_flow`, `blast_radius` |
 | Where the diagram lives | `.arch-swarm/graph.json` in the project, gitignored |
 | Gitignore | The extension **asks** before adding `.arch-swarm/` to the project's `.gitignore`. **If the person declines, the file is not written** (and the MCP server won't work in that project until they agree). |
@@ -43,6 +47,21 @@ Both phases ship together and are released automatically when a version tag is p
 | npm label | Publish as `latest`, so plain `npx @changfazhi/arch-swarm-mcp` works |
 | Versioning | **Same tag, same version** as the extension: `v0.1.0` releases both |
 | Agents documented + tested | Claude Code, Codex, Cursor, Antigravity |
+
+
+### Phase 3: agent-built diagrams
+| Topic | Decision |
+|---|---|
+| Who builds the diagram | The user's own coding agent, on its normal subscription. No API key needed. |
+| Agents supported + tested | Claude Code, Codex, Cursor, Antigravity |
+| Packaging | One agent skill, `arch-swarm-analyze` (a `SKILL.md` plus reference files), in the open agent skills format all four agents read |
+| Install | `npx -y @changfazhi/arch-swarm-mcp install-skill`, which installs **into the project**: `.agents/skills/arch-swarm-analyze/` (read by Codex, Cursor, Antigravity) and `.claude/skills/arch-swarm-analyze/` (Claude Code) |
+| Saving | New MCP tool **`save_architecture`** that checks the diagram and writes it. The MCP server is no longer read-only. |
+| Gitignore | The skill tells the agent to **ask you in chat**. The tool takes `addToGitignore: true/false` and refuses to write until it has an answer, unless `.arch-swarm/` is already ignored. |
+| Backup | Before overwriting, the previous diagram is kept as `.arch-swarm/graph.prev.json` |
+| What the skill does | **Full analysis and refresh** (re-explore only the subsystems whose files changed) |
+| Editor sync | When an agent-built diagram is newer than the extension's copy, the extension **asks first**: "Load it?" |
+| Release | Part of **`v0.1.0`** (the first release waits for Phase 3) |
 
 ---
 
@@ -238,6 +257,77 @@ Setup snippets for each agent. I'll confirm each one against a real install duri
   - Or the workspace file `.agents/mcp_config.json`.
   - Both use the same `mcpServers` JSON as Cursor.
 
+
+### 5d. Phase 3: the `arch-swarm-analyze` skill (`packages/mcp/skill/arch-swarm-analyze/`)
+Shipped inside the npm package. The steps mirror the extension's own pipeline, and the wording comes from the existing Cartographer, Explorer and Synthesizer prompts, so agent-built and extension-built diagrams look alike.
+
+**`SKILL.md`**
+- **Description (when to trigger):** the user asks to map, diagram or understand the architecture of the codebase, or to build or refresh the Arch Swarm diagram.
+- **Before starting:** check the `arch-swarm` MCP server is available. The skill needs `save_architecture`. If the server is missing, stop and show the user the one-line setup for their agent.
+- **Full analysis:**
+  1. **Scan:** list the project's files (respecting `.gitignore`) and read the manifests (`package.json`, `pyproject.toml`, `go.mod` and so on).
+  2. **Map:** pick 3–10 top-level subsystems, each with a kind (`ui`, `api`, `service`, `data`, `infra`, `shared`) and the folders it covers.
+  3. **Explore**, one subsystem at a time:
+     - read its key files
+     - name 2–8 components
+     - give each component code anchors with **real** file paths and line ranges
+     - note what it depends on in other subsystems
+  4. **Connect:** turn those dependencies into connections, each with a flow type (`request`, `data`, `event`, `import`) and an anchor showing where it happens.
+  5. **Save:** call `save_architecture`, then report what the tool says (counts, anchors fixed or dropped).
+- **Refresh**, when a diagram exists and is out of date:
+  1. Read `.arch-swarm/graph.json`.
+  2. Get the changed files with `git diff --name-only <gitCommitSha>..HEAD` plus `git status`.
+  3. Re-explore only the subsystems whose anchors or folders contain changed files. Keep everything else as it is, then reconnect and save.
+- **Gitignore:** if `save_architecture` says it needs an answer, **ask the user** whether to add `.arch-swarm/` to `.gitignore`, then call it again with their answer.
+- **Effort guidance:** read the files that define each subsystem's entry points and interfaces, not every file. Tell the user it's a large job on big repos and that it uses their plan's usage.
+
+**`references/graph-format.md`:** the exact JSON shape with a small worked example, plus the rules the tool checks (unique kebab-case IDs, allowed kinds and flow types, `parentId` must be a subsystem).
+
+### 5e. Phase 3: `save_architecture` MCP tool (`packages/mcp`)
+**Input:**
+- `graph`: nodes and edges in the §5d format.
+  - `workspaceId`, `version`, `generatedAt` and `gitCommitSha` are filled in by the tool.
+  - `status` is set to `ready`.
+- `addToGitignore?: boolean`
+
+**Checks, in order** (failures come back as clear errors the agent can fix and retry):
+1. **Shape:** unique IDs; levels 1 and 2 only; allowed kinds and flow types; every `parentId` is a level-1 node; every connection points to existing nodes.
+2. **Code anchors:** run through core's existing anchor verifier, exposed via a new LLM-free `@arch-swarm/core/verify` entry point. It drops paths that don't exist or lead outside the project, and clamps line ranges to the real file length. The result reports how many anchors were fixed or dropped.
+
+**Gitignore:**
+- Git project where `.arch-swarm/` is already ignored: write.
+- Git project, not ignored, no `addToGitignore`: **refuse** with *"Ask the user whether to add `.arch-swarm/` to .gitignore, then call again with addToGitignore true or false."*
+- `true`: append `.arch-swarm/` to `.gitignore`, then write.
+- `false`: write without touching `.gitignore`.
+- Not a git repo: write. The user started the skill, and there's nothing to ignore.
+
+**Writing:**
+- Copy the existing `graph.json` to `graph.prev.json` first, then write the new one.
+- Stamp it with `generatedBy: "agent"`. This is a new optional field on `CodebaseGraph`; the extension stamps `"extension"`. Older files without it still load.
+
+**Other details:**
+- MCP annotations mark it as writing (not read-only), non-destructive outside `.arch-swarm/`, and not idempotent.
+- Docs change from "read-only" to "only writes `.arch-swarm/` (and `.gitignore` if you agree)". This covers the MCP README, the extension README and the server's `--help`.
+
+### 5f. Phase 3: `install-skill` command (`packages/mcp`)
+`npx -y @changfazhi/arch-swarm-mcp install-skill [--root <dir>] [--force]`
+- Copies the bundled skill into the project:
+  - `<root>/.agents/skills/arch-swarm-analyze/` (Codex, Cursor, Antigravity)
+  - `<root>/.claude/skills/arch-swarm-analyze/` (Claude Code)
+- If a copy already exists and differs, it's left alone unless `--force` is given. The command says which copies were written or skipped.
+- At the end it prints:
+  1. the MCP setup line for each agent
+  2. what to ask the agent, e.g. *"Build the Arch Swarm diagram for this project"*
+  3. a reminder that committing `.agents/skills/` and `.claude/skills/` shares the skill with teammates
+
+### 5g. Phase 3: extension loads agent-built diagrams (`packages/vscode-extension`)
+- **When it checks:** whenever the diagram panel opens.
+- **What triggers the prompt:** `.arch-swarm/graph.json` is newer than the extension's private copy, or there is no private copy. Newer means a later `generatedAt`.
+- **The prompt:** *"A newer diagram built by a coding agent was found in .arch-swarm/. Load it?"* with **Load** and **Not now**.
+  - **Load:** copy it into the private store and show it. Staleness and refresh then work as usual.
+  - **Not now:** keep the current diagram and don't ask again **for that same file**. The prompt returns once an agent saves a newer one.
+- **No prompt after the extension's own saves:** those write the same diagram to both places, so neither is newer.
+
 ---
 
 ## 6. Release workflow (`.github/workflows/publish-extension.yml`)
@@ -297,6 +387,19 @@ job github-release       (needs build; permissions: contents write)
 | 13 | Verify installs (§10) | **You** | Extension installs from the store; `npx` works |
 | 14 | Before the 0.1.1 release: npm trusted publisher (§3b step 4) | **You** | The 0.1.1 tag publishes to npm from CI |
 
+**Phase 3 slots in before step 9 (first npm publish)**, because 0.1.0 must include it:
+
+| # | Step | Who | Done when |
+|---|---|---|---|
+| 3a | `@arch-swarm/core/verify` entry + optional `generatedBy` field | Me | Typecheck passes |
+| 3b | `save_architecture` tool with checks, gitignore flow, backup (§5e) + tests | Me | `npm test` passes |
+| 3c | The skill and its reference file (§5d) | Me | Reviewed by you |
+| 3d | `install-skill` command (§5f) + tests | Me | Installs into a temp project; `--force` and skip both work |
+| 3e | Extension prompts to load agent-built diagrams (§5g) | Me | Works in a test project |
+| 3f | Update both READMEs, CHANGELOG, `--help` | Me | — |
+| 3g | Phase 3 smoke tests in all 4 agents (§9c) | **You + me** | All pass |
+| 3h | Commit + push each step | Me | On `main` |
+
 Steps 1–2 can happen alongside 3–7. Nothing gets pushed, tagged or published without your OK.
 
 ---
@@ -324,6 +427,18 @@ Before it's on npm, test with `node <repo>/packages/mcp/dist/index.js` in place 
 
 ---
 
+### 9c. Phase 3: agent-built diagram, in each of Claude Code, Codex, Cursor and Antigravity
+1. In a copy of this repo with no diagram, run `install-skill` and set up the MCP server.
+2. Ask: *"Build the Arch Swarm diagram for this project."* Pass when:
+   - the agent asks about `.gitignore`
+   - `.arch-swarm/graph.json` is written
+   - its anchors point at real code
+3. Open the diagram panel and confirm the "Load it?" prompt, then the diagram.
+4. Change a file, then ask: *"Refresh the Arch Swarm diagram."* Pass when only the affected subsystem changes and `graph.prev.json` holds the old version.
+5. Note how much of the plan's usage a run takes on this repo, for the README.
+
+---
+
 ## 10. Checking the release worked
 - The page `https://open-vsx.org/extension/changfazhi/arch-swarm` exists and shows a pre-release badge.
 - The GitHub Release `v0.1.0` has the `.vsix` attached and is marked pre-release.
@@ -345,6 +460,10 @@ Before it's on npm, test with `node <repo>/packages/mcp/dist/index.js` in place 
 | Someone else publishing into `changfazhi` on Open VSX before ownership is claimed | §3a item 6 |
 | Model IDs go stale again | The settings in §4a let users fix it without waiting for a release. Updating defaults is a one-line change. |
 | Agents trusting an outdated diagram | Staleness line on every answer; changed components flagged *possibly outdated* |
+| Agent-built diagrams are less consistent than the extension's fixed pipeline | Same steps and wording as the extension's prompts; `save_architecture` rejects bad structure and fixes or drops bad anchors |
+| Big repos use a lot of the user's plan | Effort guidance in the skill; usage measured in §9c and stated in the README |
+| Cursor lists the skill twice (it reads both `.agents/skills` and `.claude/skills`) | Checked in §9c. If it happens, I'll ask you whether to drop one copy. |
+| Agent runs the skill without the MCP server set up | The skill checks first and shows the setup line |
 
 ---
 
@@ -354,9 +473,7 @@ Before it's on npm, test with `node <repo>/packages/mcp/dist/index.js` in place 
   2. Add a Trusted Publishing policy: owner `changfazhi`, repo `UnderstandBtr`, workflow `publish-extension.yml`.
   3. Add a job with `permissions: id-token: write` running `npx @vscode/vsce publish --packagePath <vsix> [--pre-release] --oidc`.
   Microsoft retired global Azure DevOps access tokens on 1 Dec 2026, so Trusted Publishing is the path to use.
-- MCP tools that refresh the diagram or let agents write to it. You chose read-only.
 - Local web viewer (`arch-swarm serve`).
-- A skill that lets Claude Code or Codex run the analysis themselves.
 - JetBrains plugin.
 - Extension icon and screenshots.
 - Trimming the `.vsix` size. Most of the 11.8 MB is Shiki's syntax-highlighting grammars for every language.
