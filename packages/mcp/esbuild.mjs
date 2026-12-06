@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
@@ -39,3 +39,31 @@ await esbuild.build({
   entryPoints: ['src/queries.ts', 'src/workspace.ts', 'src/save.ts', 'src/install.ts', 'src/viewer.ts'],
   outdir: 'dist/test-lib'
 });
+
+// Copy the built diagram page (from the extension's webview) for the browser viewer.
+const webviewDist = new URL('../vscode-extension/webview-ui/dist/', import.meta.url);
+const viewerOut = new URL('./viewer/', import.meta.url);
+if (existsSync(new URL('index.html', webviewDist))) {
+  try {
+    rmSync(viewerOut, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (err) {
+    // Some synced/mounted folders lag on deletes; copying over the old files is fine
+    // because the page's asset names are stable.
+    console.warn(`[arch-swarm-mcp] could not clear viewer/ (${err.code ?? err.message}); copying over it`);
+  }
+  copyDir(webviewDist, viewerOut);
+  console.log('[arch-swarm-mcp] copied diagram page into viewer/');
+} else {
+  console.warn('[arch-swarm-mcp] webview not built yet; viewer/ not updated (run the root build first).');
+}
+
+/** Plain read+write copy (fs.cpSync/copyFileSync misbehave on some mounted folders). */
+function copyDir(fromUrl, toUrl) {
+  mkdirSync(toUrl, { recursive: true });
+  for (const entry of readdirSync(fromUrl, { withFileTypes: true })) {
+    const from = new URL(entry.name + (entry.isDirectory() ? '/' : ''), fromUrl);
+    const to = new URL(entry.name + (entry.isDirectory() ? '/' : ''), toUrl);
+    if (entry.isDirectory()) copyDir(from, to);
+    else if (entry.isFile()) writeFileSync(to, readFileSync(from));
+  }
+}

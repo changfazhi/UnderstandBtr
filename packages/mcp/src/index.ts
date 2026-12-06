@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import { installReport, installSkill, SKILL_NAME } from './install.js';
+import { ViewerServer } from './viewer.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -115,6 +117,31 @@ async function main(): Promise<void> {
   }
 
   const server = new McpServer({ name: 'arch-swarm', version: VERSION });
+
+  // dist/index.js -> <package>/viewer (the built diagram page)
+  const viewerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'viewer');
+  const viewer = new ViewerServer({ viewerDir });
+
+  /** Opens (or refreshes) the interactive diagram in the browser; returns lines for the tool result. */
+  async function showDiagram(root: string): Promise<string[]> {
+    if (!existsSync(path.join(viewerDir, 'index.html'))) {
+      return ['(The interactive viewer is not bundled in this build.)'];
+    }
+    try {
+      const shown = await viewer.showAfterSave(root);
+      if (shown.reason === 'already-open') {
+        return [`The diagram tab that is already open will redraw by itself (${shown.url}).`];
+      }
+      return [
+        shown.reason === 'opened'
+          ? `Opened the interactive diagram in the user's browser: ${shown.url}`
+          : `Interactive diagram (automatic opening is off): ${shown.url}`,
+        'If no tab appeared, give the user that link. It works while this agent session is running.'
+      ];
+    } catch (err) {
+      return [`Couldn't start the diagram viewer: ${err instanceof Error ? err.message : String(err)}`];
+    }
+  }
 
   const listClientRoots = async (): Promise<string[]> => {
     const caps = server.server.getClientCapabilities();
@@ -408,7 +435,12 @@ async function main(): Promise<void> {
         outcome.gitCommitSha ? `Built at commit ${outcome.gitCommitSha.slice(0, 7)}.` : ''
       ].filter(Boolean);
       if (outcome.warnings.length) lines.push('Warnings:', ...outcome.warnings.map((w) => `- ${w}`));
-      lines.push('', 'Tell the user it is saved. In VS Code / Cursor / Antigravity / Windsurf, opening the Arch Swarm diagram will offer to load it.');
+      lines.push('', ...(await showDiagram(where.root)));
+      lines.push(
+        '',
+        'Tell the user it is saved and where to see it. In the diagram they can click a component to see its code, open it in their editor, ' +
+          'and use "Quiz me on this" to copy a prompt that asks you to quiz them.'
+      );
       return result(lines.join('\n'), outcome);
     }
   );

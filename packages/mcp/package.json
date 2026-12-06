@@ -9,13 +9,15 @@
   "files": [
     "dist/index.js",
     "skill",
+    "viewer",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "node esbuild.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node esbuild.mjs && node --test test/*.test.mjs"
+    "test": "node esbuild.mjs && node --test test/*.test.mjs",
+    "prepack": "node -e \"require('fs').accessSync('viewer/index.html')\" || (echo 'viewer/ missing: run the root npm run build first' && exit 1)"
   },
   "keywords": [
     "mcp",

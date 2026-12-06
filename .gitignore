@@ -5,3 +5,6 @@ out/
 .DS_Store
 .env
 .env.local
+
+# Built copy of the diagram page inside the MCP package
+packages/mcp/viewer/
