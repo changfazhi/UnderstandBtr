@@ -13,7 +13,7 @@ It works two ways. Pick whichever fits you:
 
 Both share the same diagram file (`.arch-swarm/graph.json` in your project), so you can use both.
 
-> **Status:** the editor extension is published on the VS Code Marketplace and Open VSX. The npm package for the MCP server is not published yet; until it is, follow [Before the first release](#before-the-first-release-install-from-source) for setup A.
+> **Available now:** the MCP server on npm as [`@changfazhi/arch-swarm-mcp`](https://www.npmjs.com/package/@changfazhi/arch-swarm-mcp), and the editor extension on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=changfazhi.arch-swarm) and [Open VSX](https://open-vsx.org/extension/changfazhi/arch-swarm).
 
 ---
 
@@ -109,9 +109,9 @@ Only the parts that changed are re-explored. If the diagram tab is still open, i
 
 ---
 
-## Before the first release: install from source
+## Install from source (for contributors)
 
-Until `@changfazhi/arch-swarm-mcp` is on npm, build it once from this repo and point your agent at the built file.
+To run your own changes, build the repo and point your agent at the built file instead of the npm package.
 
 ```sh
 git clone https://github.com/changfazhi/UnderstandBtr.git ~/arch-swarm
