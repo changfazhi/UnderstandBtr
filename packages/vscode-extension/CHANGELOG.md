@@ -11,3 +11,5 @@ First public release, on Open VSX.
 - New settings `archSwarm.models.<provider>.strong` / `.fast` to choose your own models.
 - Optional `.arch-swarm/graph.json` export for the Arch Swarm MCP server, so coding agents can read the diagram.
 - Coding agents (Claude Code, Codex, Cursor, Antigravity) can build or refresh the diagram without an API key, using the `arch-swarm-analyze` skill (`npx -y @changfazhi/arch-swarm-mcp install-skill`). The extension offers to load diagrams they save.
+- Agent-built diagrams also open in the browser as the same interactive diagram (code highlighting, open in editor, "Quiz me on this"), with no extension needed.
+- Fixed double-spaced code in the code inspector.
