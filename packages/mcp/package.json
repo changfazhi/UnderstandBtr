@@ -1,0 +1,54 @@
+{
+  "name": "@changfazhi/arch-swarm-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server that lets coding agents (Claude Code, Codex, Cursor, Antigravity) query an Arch Swarm architecture diagram.",
+  "type": "module",
+  "bin": {
+    "arch-swarm-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node esbuild.mjs && node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "architecture",
+    "codebase",
+    "claude-code",
+    "codex",
+    "cursor",
+    "antigravity"
+  ],
+  "author": "changfazhi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/changfazhi/UnderstandBtr.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/changfazhi/UnderstandBtr/tree/main/packages/mcp#readme",
+  "bugs": {
+    "url": "https://github.com/changfazhi/UnderstandBtr/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@arch-swarm/core": "0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2",
+    "zod": "^3.25.0"
+  }
+}
