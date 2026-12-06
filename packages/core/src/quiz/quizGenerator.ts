@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { ArchEdge, ArchNode, CodebaseGraph, LlmProvider } from '../types/graph.js';
 import type { QuizQuestion, QuizQuestionKind, QuizSession } from '../types/quiz.js';
 import { resolveSafeWorkspacePath } from '../swarm/anchorVerifier.js';
-import { getLanguageModel } from '../swarm/llmClient.js';
+import { getLanguageModel, type ModelOverrides } from '../swarm/llmClient.js';
 
 export interface GenerateTracingQuizOptions {
   graph: CodebaseGraph;
@@ -15,6 +15,8 @@ export interface GenerateTracingQuizOptions {
   count?: number;
   focusSubsystemId?: string;
   abortSignal?: AbortSignal;
+  /** Optional per-tier model ID overrides */
+  models?: ModelOverrides;
 }
 
 const quizQuestionSchema = z.object({
@@ -397,7 +399,7 @@ export async function generateTracingQuiz(
   }
 
   try {
-    const model = getLanguageModel(provider, apiKey, 'fast');
+    const model = getLanguageModel(provider, apiKey, 'fast', options.models);
     const { nodes, edges } = selectScopedSubgraph(graph, focusSubsystemId);
     const validNodeIds = new Set(graph.nodes.map((n) => n.id));
 

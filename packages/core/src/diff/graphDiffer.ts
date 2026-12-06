@@ -9,7 +9,7 @@ import type {
   LlmProvider,
   SwarmEvent
 } from '../types/graph.js';
-import { getLanguageModel } from '../swarm/llmClient.js';
+import { getLanguageModel, type ModelOverrides } from '../swarm/llmClient.js';
 import { refreshCodebaseSwarm } from '../swarm/orchestrator.js';
 
 export interface ComputeGraphDiffOptions {
@@ -21,6 +21,8 @@ export interface ComputeGraphDiffOptions {
   apiKey?: string;
   abortSignal?: AbortSignal;
   onEvent?: (event: SwarmEvent) => void;
+  /** Optional per-tier model ID overrides */
+  models?: ModelOverrides;
 }
 
 function normalizePosix(filePath: string): string {
@@ -271,6 +273,7 @@ export async function computeGraphDiff(options: ComputeGraphDiffOptions): Promis
       changedFiles,
       provider,
       apiKey,
+      models: options.models,
       abortSignal,
       onEvent: onEvent ?? (() => undefined)
     });
@@ -282,7 +285,7 @@ export async function computeGraphDiff(options: ComputeGraphDiffOptions): Promis
   const changedNodes = diff.nodes.filter((n) => n.status !== 'unchanged');
   if (provider && apiKey?.trim() && changedNodes.length > 0 && !abortSignal?.aborted) {
     try {
-      const model = getLanguageModel(provider, apiKey, 'fast');
+      const model = getLanguageModel(provider, apiKey, 'fast', options.models);
       const summaryPrompt = [
         `Summarize this architectural PR diff (${baseRef} → ${headRef}) in 1-2 crisp sentences for a code reviewer.`,
         '',

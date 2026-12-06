@@ -12,7 +12,7 @@ import type {
 import { runCartographer, type SubsystemPlan } from './agents/cartographer.js';
 import { runExplorer, type ObservedDependency } from './agents/explorer.js';
 import { runSynthesizer } from './agents/synthesizer.js';
-import { getLanguageModel, type TokenUsage } from './llmClient.js';
+import { getLanguageModel, type ModelOverrides, type TokenUsage } from './llmClient.js';
 
 export interface RunCodebaseSwarmOptions {
   workspaceRoot: string;
@@ -20,6 +20,8 @@ export interface RunCodebaseSwarmOptions {
   apiKey: string;
   /** Maximum concurrent Stage 2 Explorer workers (default: 3) */
   maxConcurrency?: number;
+  /** Optional per-tier model ID overrides */
+  models?: ModelOverrides;
   abortSignal?: AbortSignal;
   onEvent: (event: SwarmEvent) => void;
 }
@@ -131,8 +133,8 @@ export async function runCodebaseSwarm(
 
   try {
     // Validate provider/API key upfront before emitting swarm_started
-    const strongModel = getLanguageModel(provider, apiKey, 'strong');
-    const fastModel = getLanguageModel(provider, apiKey, 'fast');
+    const strongModel = getLanguageModel(provider, apiKey, 'strong', options.models);
+    const fastModel = getLanguageModel(provider, apiKey, 'fast', options.models);
 
     onEvent({ type: 'swarm_started' });
 
@@ -382,6 +384,8 @@ export interface RefreshCodebaseSwarmOptions {
   apiKey: string;
   /** Maximum concurrent Explorer workers for affected subsystems (default: 3) */
   maxConcurrency?: number;
+  /** Optional per-tier model ID overrides */
+  models?: ModelOverrides;
   abortSignal?: AbortSignal;
   onEvent: (event: SwarmEvent) => void;
 }
@@ -514,14 +518,15 @@ export async function refreshCodebaseSwarm(
       provider,
       apiKey,
       maxConcurrency,
+      models: options.models,
       abortSignal,
       onEvent
     });
   }
 
   try {
-    const strongModel = getLanguageModel(provider, apiKey, 'strong');
-    const fastModel = getLanguageModel(provider, apiKey, 'fast');
+    const strongModel = getLanguageModel(provider, apiKey, 'strong', options.models);
+    const fastModel = getLanguageModel(provider, apiKey, 'fast', options.models);
 
     const affectedIds = findAffectedSubsystemIds(existingGraph, changedFiles);
 

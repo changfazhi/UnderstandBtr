@@ -50,6 +50,46 @@ async function runGit(workspaceRoot: string, args: string[]): Promise<string | u
 }
 
 /**
+ * Returns true when `workspaceRoot` is inside a git work tree.
+ */
+export async function isGitRepository(workspaceRoot: string): Promise<boolean> {
+  const out = await runGit(workspaceRoot, ['rev-parse', '--is-inside-work-tree']);
+  return out?.trim() === 'true';
+}
+
+/**
+ * Returns true when git would ignore `relPath` (workspace-relative), per `.gitignore` rules.
+ * Returns false when the path is not ignored or when git is unavailable.
+ */
+export async function isPathIgnoredByGit(workspaceRoot: string, relPath: string): Promise<boolean> {
+  try {
+    await execFileAsync('git', ['check-ignore', '-q', '--', relPath], {
+      cwd: workspaceRoot,
+      maxBuffer: 1024 * 1024
+    });
+    return true; // exit code 0 => ignored
+  } catch {
+    return false; // exit code 1 => not ignored; 128 => error
+  }
+}
+
+/**
+ * Counts commits reachable from HEAD but not from `sinceSha`.
+ * Returns `undefined` when not a git repository or when `sinceSha` is unknown.
+ */
+export async function countCommitsSince(
+  workspaceRoot: string,
+  sinceSha: string
+): Promise<number | undefined> {
+  if (!/^[0-9a-fA-F]{4,64}$/.test(sinceSha)) {
+    return undefined;
+  }
+  const out = await runGit(workspaceRoot, ['rev-list', '--count', `${sinceSha}..HEAD`]);
+  const n = Number.parseInt(out?.trim() ?? '', 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
  * Returns the current HEAD commit SHA, or `undefined` if not a git repository
  * or if the repository has no commits yet.
  */
