@@ -35,6 +35,8 @@ export interface CodebaseGraph {
   workspaceId: string;
   gitCommitSha?: string;
   generatedAt: string;
+  /** Who built this diagram: the editor extension's pipeline or a coding agent (via the MCP server). */
+  generatedBy?: 'extension' | 'agent';
   nodes: ArchNode[];
   edges: ArchEdge[];
 }

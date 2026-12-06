@@ -17,6 +17,10 @@
     "./git": {
       "types": "./dist/scanner/gitDiff.d.ts",
       "import": "./dist/scanner/gitDiff.js"
+    },
+    "./verify": {
+      "types": "./dist/swarm/anchorVerifier.d.ts",
+      "import": "./dist/swarm/anchorVerifier.js"
     }
   },
   "scripts": {

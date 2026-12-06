@@ -45,7 +45,8 @@ export class GraphStore {
 
   public async saveGraph(workspaceRoot: string, graph: CodebaseGraph): Promise<void> {
     await this.ensureStorageDir();
-    const json = JSON.stringify(graph, null, 2);
+    const stamped: CodebaseGraph = { ...graph, generatedBy: graph.generatedBy ?? 'extension' };
+    const json = JSON.stringify(stamped, null, 2);
     await vscode.workspace.fs.writeFile(this.graphUri(workspaceRoot), encoder.encode(json));
   }
 
