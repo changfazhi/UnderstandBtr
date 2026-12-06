@@ -70,7 +70,7 @@ function runSample(args: string[]): number {
   const level1 = graph.nodes.filter((n) => n.level === 1);
   const level2 = graph.nodes.filter((n) => n.level === 2);
 
-  console.log(`Arch Swarm Sample Graph (workspace: ${graph.workspaceId}, v${graph.version})`);
+  console.log(`UnderstandBtr Sample Graph (workspace: ${graph.workspaceId}, v${graph.version})`);
   console.log(`Generated: ${graph.generatedAt}`);
   console.log(
     `Nodes: ${graph.nodes.length} (${level1.length} subsystems, ${level2.length} components) | Edges: ${graph.edges.length}\n`

@@ -1,4 +1,4 @@
-# Releases Arch Swarm when a version tag (e.g. v0.1.0) is pushed:
+# Releases UnderstandBtr when a version tag (e.g. v0.1.0) is pushed:
 #   - the editor extension to Open VSX (Cursor, Antigravity, Windsurf, VSCodium)
 #   - the MCP server to npm as @changfazhi/arch-swarm-mcp
 #   - a GitHub Release with the .vsix attached (manual install, e.g. in VS Code)
@@ -144,5 +144,5 @@ jobs:
           if [ "${{ needs.build.outputs.prerelease }}" = "true" ]; then FLAGS="--prerelease"; fi
           gh release create "$GITHUB_REF_NAME" "${{ needs.build.outputs.vsix }}" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Arch Swarm $GITHUB_REF_NAME" \
+            --title "UnderstandBtr $GITHUB_REF_NAME" \
             --generate-notes $FLAGS

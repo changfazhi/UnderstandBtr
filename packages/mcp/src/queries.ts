@@ -1,7 +1,7 @@
 import type { ArchEdge, ArchNode, CodeAnchor, CodebaseGraph } from '@arch-swarm/core/browser';
 
 /**
- * Pure, read-only queries over a saved Arch Swarm `CodebaseGraph`.
+ * Pure, read-only queries over a saved UnderstandBtr `CodebaseGraph`.
  * No filesystem, git or network access happens here, so these are easy to test.
  */
 

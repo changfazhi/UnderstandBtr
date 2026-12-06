@@ -67,14 +67,14 @@ export function activate(context: vscode.ExtensionContext): void {
       const graph = await graphStore.loadGraph(workspaceRoot);
       if (!graph) {
         void vscode.window.showInformationMessage(
-          'No diagram yet for this workspace. Run "Arch Swarm: Analyze Codebase" first.'
+          'No diagram yet for this workspace. Run "UnderstandBtr: Analyze Codebase" first.'
         );
         return;
       }
       const result = await graphStore.shareGraph(workspaceRoot, graph);
       if (result === 'written') {
         void vscode.window.showInformationMessage(
-          'Saved .arch-swarm/graph.json. Coding agents with the Arch Swarm MCP server can now read it.'
+          'Saved .arch-swarm/graph.json. Coding agents with the UnderstandBtr MCP server can now read it.'
         );
       }
     }

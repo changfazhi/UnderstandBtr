@@ -1,11 +1,11 @@
 ---
 name: arch-swarm-analyze
-description: Build or refresh the Arch Swarm architecture diagram for this project (.arch-swarm/graph.json). Use when the user asks to map, diagram or explain the codebase's architecture, or to build, update or refresh the Arch Swarm diagram. Do not use for questions an existing diagram can answer; use the arch-swarm MCP query tools for those.
+description: Build or refresh the UnderstandBtr architecture diagram for this project (.arch-swarm/graph.json). Use when the user asks to map, diagram or explain the codebase's architecture, or to build, update or refresh the UnderstandBtr diagram. Do not use for questions an existing diagram can answer; use the arch-swarm MCP query tools for those.
 ---
 
-# Build the Arch Swarm architecture diagram
+# Build the UnderstandBtr architecture diagram
 
-You are building a two-level architecture diagram of this project and saving it with the `save_architecture` tool from the `arch-swarm` MCP server. The Arch Swarm editor extension and the arch-swarm query tools read the result. Work from real files only: **never guess a file path or line number.**
+You are building a two-level architecture diagram of this project and saving it with the `save_architecture` tool from the `arch-swarm` MCP server. The UnderstandBtr editor extension and the arch-swarm query tools read the result. Work from real files only: **never guess a file path or line number.**
 
 ## 0. Before you start
 
@@ -65,7 +65,7 @@ Then handle the result:
   - open it in their editor
   - use **"Quiz me on this"** to copy a prompt for you to quiz them
 
-  The Arch Swarm editor extension, if installed, also offers to load the diagram.
+  The UnderstandBtr editor extension, if installed, also offers to load the diagram.
 
 ## 2. Refresh
 

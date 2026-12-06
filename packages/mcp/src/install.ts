@@ -93,7 +93,7 @@ async function installOne(
 }
 
 export function installReport(res: InstallResult): string {
-  const lines = [`Arch Swarm skills in ${res.root}:`];
+  const lines = [`UnderstandBtr skills in ${res.root}:`];
   for (const t of res.targets) lines.push(`  ${t.state.padEnd(9)} ${path.relative(res.root, t.path)}  (${t.agents})`);
   lines.push(
     '',
@@ -103,9 +103,9 @@ export function installReport(res: InstallResult): string {
     '       Codex:        codex mcp add arch-swarm -- npx -y @changfazhi/arch-swarm-mcp',
     '       Cursor:       .cursor/mcp.json        {"mcpServers":{"arch-swarm":{"command":"npx","args":["-y","@changfazhi/arch-swarm-mcp"]}}}',
     '       Antigravity:  .agents/mcp_config.json (same JSON as Cursor)',
-    '  2. Restart the agent, then ask: "Build the Arch Swarm diagram for this project."',
+    '  2. Restart the agent, then ask: "Build the UnderstandBtr diagram for this project."',
     '     The interactive diagram opens in your browser when it is saved.',
-    '     Later: "Refresh the Arch Swarm diagram."  or  "Use arch-swarm to quiz me on <component>."',
+    '     Later: "Refresh the UnderstandBtr diagram."  or  "Use arch-swarm to quiz me on <component>."',
     '  3. To share the skill with teammates, commit .agents/skills/ and .claude/skills/.'
   );
   return lines.join('\n');

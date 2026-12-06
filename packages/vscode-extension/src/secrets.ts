@@ -90,7 +90,7 @@ export class SecretKeyManager {
           provider: p
         })),
         {
-          title: 'Arch Swarm: Configure LLM API Key',
+          title: 'UnderstandBtr: Configure LLM API Key',
           placeHolder: 'Select an LLM provider to configure its BYOK API key'
         }
       );
@@ -103,7 +103,7 @@ export class SecretKeyManager {
 
     const existing = await this.getApiKey(provider);
     const input = await vscode.window.showInputBox({
-      title: `Arch Swarm: ${PROVIDER_LABELS[provider]} API Key`,
+      title: `UnderstandBtr: ${PROVIDER_LABELS[provider]} API Key`,
       prompt: existing
         ? `Enter a new ${PROVIDER_LABELS[provider]} API key (leave empty to remove the stored key)`
         : `Enter your ${PROVIDER_LABELS[provider]} API key (stored encrypted in VS Code SecretStorage)`,
@@ -120,14 +120,14 @@ export class SecretKeyManager {
     if (!trimmed) {
       await this.deleteApiKey(provider);
       void vscode.window.showInformationMessage(
-        `Arch Swarm: Removed stored ${PROVIDER_LABELS[provider]} API key.`
+        `UnderstandBtr: Removed stored ${PROVIDER_LABELS[provider]} API key.`
       );
       return { provider, action: 'deleted' };
     }
 
     await this.setApiKey(provider, trimmed);
     void vscode.window.showInformationMessage(
-      `Arch Swarm: Saved ${PROVIDER_LABELS[provider]} API key securely.`
+      `UnderstandBtr: Saved ${PROVIDER_LABELS[provider]} API key securely.`
     );
     return { provider, action: 'saved' };
   }
@@ -148,7 +148,7 @@ export class SecretKeyManager {
         provider: p
       })),
       {
-        title: 'Arch Swarm: Select Active LLM Provider',
+        title: 'UnderstandBtr: Select Active LLM Provider',
         placeHolder: 'Choose which LLM provider to use for architecture analysis'
       }
     );
@@ -159,7 +159,7 @@ export class SecretKeyManager {
 
     await this.setActiveProvider(picked.provider);
     void vscode.window.showInformationMessage(
-      `Arch Swarm: Active LLM provider set to ${PROVIDER_LABELS[picked.provider]}.`
+      `UnderstandBtr: Active LLM provider set to ${PROVIDER_LABELS[picked.provider]}.`
     );
     return picked.provider;
   }

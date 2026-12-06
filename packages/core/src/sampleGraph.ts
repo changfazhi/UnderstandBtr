@@ -1,7 +1,7 @@
 import type { CodebaseGraph } from './types/graph.js';
 
 /**
- * Sample multi-level architecture graph describing the Arch Swarm monorepo itself.
+ * Sample multi-level architecture graph describing the UnderstandBtr monorepo itself.
  * Used in Phase 1 to verify hierarchical drill-down, Shiki code inspection,
  * and IDE line-range highlighting before the live LLM swarm is wired in Phase 2.
  */

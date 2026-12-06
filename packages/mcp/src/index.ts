@@ -32,7 +32,7 @@ declare const __VERSION__: string;
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '0.0.0-dev';
 
 const HELP = `arch-swarm-mcp ${VERSION}
-MCP server that lets coding agents query and build an Arch Swarm architecture diagram
+MCP server that lets coding agents query and build an UnderstandBtr architecture diagram
 (.arch-swarm/graph.json). It never calls an LLM and needs no API key. The only files it
 writes are .arch-swarm/graph.json (+ graph.prev.json backup) and, if you agree, .gitignore.
 
@@ -166,9 +166,9 @@ async function main(): Promise<void> {
     });
     if (!resolved.hasGraph) {
       return errorResult(
-        `No Arch Swarm diagram found in ${resolved.root} (found via ${resolved.source}).\n` +
-          `Run "Arch Swarm: Analyze Codebase" in VS Code / Cursor / Antigravity / Windsurf and allow saving to .arch-swarm/, ` +
-          `or run "Arch Swarm: Share Diagram with Coding Agents". If this is the wrong folder, start the server with --root <project-dir>.`
+        `No UnderstandBtr diagram found in ${resolved.root} (found via ${resolved.source}).\n` +
+          `Run "UnderstandBtr: Analyze Codebase" in VS Code / Cursor / Antigravity / Windsurf and allow saving to .arch-swarm/, ` +
+          `or run "UnderstandBtr: Share Diagram with Coding Agents". If this is the wrong folder, start the server with --root <project-dir>.`
       );
     }
     let graph: CodebaseGraph;
@@ -193,7 +193,7 @@ async function main(): Promise<void> {
     {
       title: 'Get architecture overview',
       description:
-        "Overview of this codebase's architecture from the Arch Swarm diagram: subsystems, their components, and the connections between them. Use this first to orient yourself in an unfamiliar codebase.",
+        "Overview of this codebase's architecture from the UnderstandBtr diagram: subsystems, their components, and the connections between them. Use this first to orient yourself in an unfamiliar codebase.",
       inputSchema: {
         level: z
           .union([z.literal(1), z.literal(2)])
@@ -367,7 +367,7 @@ async function main(): Promise<void> {
     {
       title: 'Save architecture diagram',
       description:
-        'Save an architecture diagram you built for this project to .arch-swarm/graph.json, so the Arch Swarm editor extension and the other arch-swarm tools can use it. ' +
+        'Save an architecture diagram you built for this project to .arch-swarm/graph.json, so the UnderstandBtr editor extension and the other arch-swarm tools can use it. ' +
         'Checks the structure, verifies every code anchor against the real files (fixing line ranges, dropping paths that do not exist), and keeps the previous diagram as graph.prev.json. ' +
         `Subsystems are level 1 (kinds: ${NODE_KINDS.join(', ')}); components are level 2 with parentId set to their subsystem. ` +
         `Connections (flowType: ${FLOW_TYPES.join(', ')}) link subsystem to subsystem, or component to component within the same subsystem. ` +

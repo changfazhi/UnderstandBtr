@@ -16,7 +16,7 @@ export type ShareResult = 'written' | 'declined' | 'failed';
 
 /**
  * Writes a copy of the diagram to `<workspace>/.arch-swarm/graph.json` so coding agents
- * can read it through the Arch Swarm MCP server.
+ * can read it through the UnderstandBtr MCP server.
  *
  * - Git project already ignoring `.arch-swarm/` → written silently.
  * - Git project not ignoring it → asks to add `.arch-swarm/` to `.gitignore`; declined → nothing written.
@@ -54,7 +54,7 @@ export class SharedGraphWriter {
         const alreadyIgnored = await isPathIgnoredByGit(workspaceRoot, SHARED_REL_PATH);
         if (!alreadyIgnored) {
           const choice = await vscode.window.showInformationMessage(
-            `Arch Swarm can save this diagram to ${SHARED_DIR}/ so coding agents (Claude Code, Codex, Cursor, Antigravity) can read it. Add ${SHARED_DIR}/ to .gitignore?`,
+            `UnderstandBtr can save this diagram to ${SHARED_DIR}/ so coding agents (Claude Code, Codex, Cursor, Antigravity) can read it. Add ${SHARED_DIR}/ to .gitignore?`,
             'Add & save',
             'Not now'
           );
@@ -65,7 +65,7 @@ export class SharedGraphWriter {
         }
       } else {
         const choice = await vscode.window.showInformationMessage(
-          `Arch Swarm can save this diagram to ${SHARED_DIR}/ so coding agents (Claude Code, Codex, Cursor, Antigravity) can read it. Save it?`,
+          `UnderstandBtr can save this diagram to ${SHARED_DIR}/ so coding agents (Claude Code, Codex, Cursor, Antigravity) can read it. Save it?`,
           'Save',
           'Not now'
         );
@@ -79,7 +79,7 @@ export class SharedGraphWriter {
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       void vscode.window.showWarningMessage(
-        `Arch Swarm couldn't save ${SHARED_REL_PATH} for coding agents: ${reason}`
+        `UnderstandBtr couldn't save ${SHARED_REL_PATH} for coding agents: ${reason}`
       );
       return 'failed';
     }
@@ -105,7 +105,7 @@ export class SharedGraphWriter {
     }
 
     const separator = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-    const updated = `${existing}${separator}# Arch Swarm diagram for coding agents\n${SHARED_DIR}/\n`;
+    const updated = `${existing}${separator}# UnderstandBtr diagram for coding agents\n${SHARED_DIR}/\n`;
     await vscode.workspace.fs.writeFile(gitignoreUri, encoder.encode(updated));
   }
 
