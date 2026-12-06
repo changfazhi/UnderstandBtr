@@ -1,9 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- **Esc** goes back to the system overview from inside a subsystem (it closes the code panel first, if one is open).
+
 ## 0.2.1
 
 - **Build with Claude Code (no API key):** a new toolbar button and command start Claude Code in a terminal to build or refresh the diagram, using your Claude plan. The diagram loads in the panel as soon as Claude Code saves it. First-time setup (connecting UnderstandBtr to Claude Code and adding the skills to the project) happens after you confirm.
-- **Esc** goes back to the system overview from inside a subsystem (it closes the code panel first, if one is open).
 - The stale-diagram **Refresh** uses Claude Code for diagrams Claude Code built, when no API key is set up.
 
 ## 0.2.0
