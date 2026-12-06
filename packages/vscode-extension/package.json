@@ -1,7 +1,12 @@
 {
   "name": "arch-swarm",
   "displayName": "UnderstandBtr",
-  "description": "Interactive multi-level codebase architecture visualization and code inspection powered by BYOK LLM swarms.",
+  "description": "See how a codebase fits together: an interactive architecture map where every box links to the exact code behind it, with quizzes to check you understand it.",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#16191e",
+    "theme": "dark"
+  },
   "version": "0.1.0",
   "publisher": "changfazhi",
   "author": "changfazhi",

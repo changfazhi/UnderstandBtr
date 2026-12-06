@@ -13,7 +13,7 @@ It works two ways. Pick whichever fits you:
 
 Both share the same diagram file (`.arch-swarm/graph.json` in your project), so you can use both.
 
-> **Status: pre-release.** The npm package and the Open VSX extension are being published for `v0.1.0`. Until then, follow [Before the first release](#before-the-first-release-install-from-source).
+> **Status: pre-release.** The npm package and the editor extension (VS Code Marketplace and Open VSX) are being published for `v0.1.0`. Until then, follow [Before the first release](#before-the-first-release-install-from-source).
 
 ---
 
@@ -95,8 +95,8 @@ Only the parts that changed are re-explored. If the diagram tab is still open, i
 ## B. Set up with the editor extension (API key)
 
 1. **Install the extension:**
-   - **Cursor, Antigravity, Windsurf, VSCodium:** open Extensions, search **UnderstandBtr** (publisher `changfazhi`), and install.
-   - **VS Code:** download `arch-swarm-<version>.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases), then in Extensions choose **… → Install from VSIX…** and pick the file.
+   - **VS Code, Cursor, Antigravity, Windsurf, VSCodium:** open Extensions, search **UnderstandBtr** (publisher `changfazhi`), and install. VS Code gets it from the VS Code Marketplace; the others get it from Open VSX.
+   - **Offline or behind a firewall:** download `arch-swarm-<version>.vsix` from the [latest GitHub Release](https://github.com/changfazhi/UnderstandBtr/releases), then in Extensions choose **… → Install from VSIX…** and pick the file.
 2. Open your project, then open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows/Linux).
 3. Run **UnderstandBtr: Configure LLM API Key** and paste a key for Anthropic, OpenAI or Google Gemini. It's stored in your editor's secure storage.
 4. Run **UnderstandBtr: Analyze Codebase**. The diagram fills in live as the agents work.

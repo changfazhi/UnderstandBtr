@@ -1,4 +1,5 @@
 # Releases UnderstandBtr when a version tag (e.g. v0.1.0) is pushed:
+#   - the editor extension to the VS Code Marketplace (VS Code)
 #   - the editor extension to Open VSX (Cursor, Antigravity, Windsurf, VSCodium)
 #   - the MCP server to npm as @changfazhi/arch-swarm-mcp
 #   - a GitHub Release with the .vsix attached (manual install, e.g. in VS Code)
@@ -6,6 +7,7 @@
 # Versions: odd minor (0.1.x, 0.3.x) = pre-release, even minor (0.2.x) = release.
 # Setup (one-time):
 #   - repo secret OVSX_PAT (Open VSX access token)
+#   - repo secret VSCE_PAT (Azure DevOps token with Marketplace > Manage scope)
 #   - npm: publish the first version by hand, then add a Trusted Publisher on npmjs.com
 #     pointing at this repo and this workflow file (publish-extension.yml), allowing `npm publish`.
 
@@ -81,6 +83,27 @@ jobs:
             ${{ steps.meta.outputs.vsix }}
             ${{ steps.pack.outputs.tgz }}
           if-no-files-found: error
+
+  publish-marketplace:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Publish to the VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "::error::Repo secret VSCE_PAT is not set."; exit 1; fi
+          FLAGS=""
+          if [ "${{ needs.build.outputs.prerelease }}" = "true" ]; then FLAGS="--pre-release"; fi
+          npx @vscode/vsce publish --packagePath "${{ needs.build.outputs.vsix }}" $FLAGS
 
   publish-openvsx:
     needs: build
