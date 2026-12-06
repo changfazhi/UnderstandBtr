@@ -12,6 +12,7 @@ import {
   traceFlow,
   type NodeRef
 } from './queries.js';
+import { FLOW_TYPES, NODE_KINDS, resolveSaveRoot, saveArchitecture } from './save.js';
 import {
   GRAPH_REL_PATH,
   anchorsTouchChanged,
@@ -25,8 +26,9 @@ declare const __VERSION__: string;
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '0.0.0-dev';
 
 const HELP = `arch-swarm-mcp ${VERSION}
-Read-only MCP server that lets coding agents query an Arch Swarm architecture diagram
-(.arch-swarm/graph.json, written by the Arch Swarm editor extension).
+MCP server that lets coding agents query and build an Arch Swarm architecture diagram
+(.arch-swarm/graph.json). It never calls an LLM and needs no API key. The only files it
+writes are .arch-swarm/graph.json (+ graph.prev.json backup) and, if you agree, .gitignore.
 
 Usage:
   npx -y @changfazhi/arch-swarm-mcp [--root <project-dir>]
@@ -38,7 +40,8 @@ Options:
   --help         Show this help
   --version      Show the version
 
-Tools: get_architecture, find_component, get_dependencies, trace_flow, blast_radius
+Tools: get_architecture, find_component, get_dependencies, trace_flow, blast_radius,
+       save_architecture
 `;
 
 function parseArgs(argv: string[]): { root?: string; help: boolean; version: boolean } {
@@ -291,6 +294,96 @@ async function main(): Promise<void> {
         }
         return result(lines.join('\n'), br);
       })
+  );
+
+  const anchorSchema = z.object({
+    filePath: z.string().describe('Workspace-relative path, e.g. "src/api/users.ts"'),
+    startLine: z.number().int().describe('1-indexed first line'),
+    endLine: z.number().int().describe('1-indexed last line'),
+    symbolName: z.string().optional(),
+    note: z.string().optional().describe('What this code does here')
+  });
+
+  server.registerTool(
+    'save_architecture',
+    {
+      title: 'Save architecture diagram',
+      description:
+        'Save an architecture diagram you built for this project to .arch-swarm/graph.json, so the Arch Swarm editor extension and the other arch-swarm tools can use it. ' +
+        'Checks the structure, verifies every code anchor against the real files (fixing line ranges, dropping paths that do not exist), and keeps the previous diagram as graph.prev.json. ' +
+        `Subsystems are level 1 (kinds: ${NODE_KINDS.join(', ')}); components are level 2 with parentId set to their subsystem. ` +
+        `Connections (flowType: ${FLOW_TYPES.join(', ')}) link subsystem to subsystem, or component to component within the same subsystem. ` +
+        'In a git project, the first save asks you to get the user\'s answer about adding .arch-swarm/ to .gitignore and pass it as addToGitignore.',
+      inputSchema: {
+        graph: z.object({
+          workspaceId: z.string().optional().describe('Project name (default: folder name)'),
+          nodes: z
+            .array(
+              z.object({
+                id: z.string().describe('Unique kebab-case id'),
+                label: z.string(),
+                level: z.number().int().describe('1 = subsystem, 2 = component'),
+                parentId: z.string().optional().describe('Required for level 2: the subsystem id'),
+                kind: z.string().describe(NODE_KINDS.join(' | ')),
+                summary: z.string(),
+                anchors: z.array(anchorSchema).optional()
+              })
+            )
+            .min(1),
+          edges: z.array(
+            z.object({
+              id: z.string().optional(),
+              source: z.string(),
+              target: z.string(),
+              label: z.string().describe('What flows, e.g. "calls REST endpoints"'),
+              flowType: z.string().describe(FLOW_TYPES.join(' | ')),
+              anchors: z.array(anchorSchema).optional()
+            })
+          )
+        }),
+        addToGitignore: z
+          .boolean()
+          .optional()
+          .describe("The user's answer to: add .arch-swarm/ to .gitignore? Only needed when the tool asks for it."),
+        projectRoot: z
+          .string()
+          .optional()
+          .describe('Absolute path of the project folder. Recommended; otherwise the server guesses.')
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+    },
+    async ({ graph, addToGitignore, projectRoot }) => {
+      const resolved = await resolveRoot({
+        argRoot: args.root,
+        envRoot: process.env.ARCH_SWARM_ROOT,
+        listClientRoots,
+        cwd: process.cwd()
+      });
+      const where = await resolveSaveRoot(projectRoot, resolved);
+      if ('error' in where) return errorResult(where.error);
+
+      const outcome = await saveArchitecture(where.root, graph, addToGitignore);
+      if (outcome.status === 'invalid') {
+        return errorResult(
+          `Not saved: the diagram has ${outcome.errors.length} problem${outcome.errors.length === 1 ? '' : 's'}. Fix them and call save_architecture again.\n` +
+            outcome.errors.map((e) => `- ${e}`).join('\n')
+        );
+      }
+      if (outcome.status === 'needs_gitignore_answer') return errorResult(outcome.message);
+
+      const a = outcome.anchors;
+      const lines = [
+        `Saved ${outcome.path}`,
+        `${outcome.counts.subsystems} subsystems, ${outcome.counts.components} components, ${outcome.counts.connections} connections.`,
+        `Code anchors: ${a.kept} kept (${a.adjusted} line ranges fixed), ${a.dropped} dropped${a.droppedPaths.length ? ` (not found: ${a.droppedPaths.join(', ')})` : ''}.`,
+        `.gitignore: ${outcome.gitignore}.`,
+        outcome.backupPath ? `Previous diagram kept as ${outcome.backupPath}.` : 'No previous diagram to back up.',
+        outcome.gitCommitSha ? `Built at commit ${outcome.gitCommitSha.slice(0, 7)}.` : ''
+      ].filter(Boolean);
+      if (outcome.warnings.length) lines.push('Warnings:', ...outcome.warnings.map((w) => `- ${w}`));
+      lines.push('', 'Tell the user it is saved. In VS Code / Cursor / Antigravity / Windsurf, opening the Arch Swarm diagram will offer to load it.');
+      return result(lines.join('\n'), outcome);
+    }
   );
 
   await server.connect(new StdioServerTransport());
