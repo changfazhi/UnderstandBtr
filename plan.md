@@ -1,18 +1,21 @@
-# Plan: Publish Arch Swarm to Open VSX + MCP server + agent-built diagrams
+# Plan: Publish Arch Swarm to Open VSX + MCP server + agent-built diagrams + browser viewer
 
 **Goal:**
 - **Phase 1:** make the Arch Swarm extension installable from the extension store in Cursor, Antigravity, Windsurf and VSCodium (Open VSX). VS Code users install the `.vsix` from the GitHub Release by hand for now.
 - **Phase 2:** let coding agents read the architecture diagram through an MCP server published to npm. The target agents are Claude Code, Codex, Cursor's agent and Antigravity's agent.
 - **Phase 3:** let those agents **build** the diagram themselves, using the user's existing Codex / Claude Code / Cursor / Antigravity subscription instead of an API key. This exists because a subscription doesn't include API access: ChatGPT and OpenAI API billing are separate.
 
-All three phases ship together in `v0.1.0`, released automatically when a version tag is pushed to GitHub.
+- **Phase 4:** when an agent builds the diagram, it **pops open in a browser tab** as the same interactive diagram the extension shows. You click a component to see its code highlighted and jump to it in your editor, and you can get your agent to quiz you on it. This exists because testing showed that agent users (e.g. Claude Code in a terminal) only got a `graph.json` "wall of text".
+
+All phases ship together in `v0.1.0`, released automatically when a version tag is pushed to GitHub.
 
 **Status (6 Dec 2026):**
 - Phases 1–2 (§4–§6) are implemented and pushed to `main` (`a900c03`). Typecheck, build and the 13 MCP tests pass, the `.vsix` packages as a pre-release, and the MCP server works end to end with a real MCP client.
 - Phase 3 (§5d–§5g) is implemented and pushed: the skill, `save_architecture`, `install-skill`, and the extension's "Load it?" prompt. There are now 22 MCP tests.
 - The skill uses the extension's own limits: 4–8 subsystems, 2–5 components each, and connections only subsystem↔subsystem or between components of the same subsystem.
 - `save_architecture` also takes an optional `projectRoot`. If the server can't tell which project to save into, it asks for it instead of guessing.
-- Still to do before tagging `v0.1.0`: smoke tests with your API keys and agents (§9a–9c), your first npm publish.
+- **Phase 4 (§5h–§5k) is planned, not built** (added 6 Dec after your first test in Claude Code).
+- Still to do before tagging `v0.1.0`: build Phase 4, smoke tests with your API keys and agents (§9a–9d), your first npm publish.
 
 ---
 
@@ -64,6 +67,16 @@ All three phases ship together in `v0.1.0`, released automatically when a versio
 | What the skill does | **Full analysis and refresh** (re-explore only the subsystems whose files changed) |
 | Editor sync | When an agent-built diagram is newer than the extension's copy, the extension **asks first**: "Load it?" |
 | Release | Part of **`v0.1.0`** (the first release waits for Phase 3) |
+
+
+### Phase 4: browser viewer for agent users (decided 6 Dec, after your first test)
+| Topic | Decision |
+|---|---|
+| Where the diagram appears | A **browser tab** opened by the MCP server. Works with Claude Code / Codex in a plain terminal; no extension needed. |
+| When it opens | **Automatically right after the agent saves** the diagram (build or refresh). There's no separate "open" command for now. |
+| Clicking a component | Shows its code **inside the page** with the exact lines highlighted, and has a button to **open the file in your editor at the first line**. Highlighting the whole range in the editor needs the extension, which is accepted. |
+| Which editor | **Auto-detect** whichever of VS Code / Cursor / Antigravity is installed, with a dropdown in the page to switch |
+| Quiz | "Quiz me on this" **copies a ready prompt** (e.g. *"Quiz me on the Auth component using arch-swarm"*). You paste it into your agent, which **asks and marks the questions in chat**. No API key. |
 
 ---
 
@@ -330,6 +343,44 @@ Shipped inside the npm package. The steps mirror the extension's own pipeline, a
   - **Not now:** keep the current diagram and don't ask again **for that same file**. The prompt returns once an agent saves a newer one.
 - **No prompt after the extension's own saves:** those write the same diagram to both places, so neither is newer.
 
+### 5h. Phase 4: viewer server inside the MCP package (`packages/mcp`)
+- A small HTTP server in the same `arch-swarm-mcp` process. It only listens on `127.0.0.1`, on a random free port, and **every request needs a random token** that's in the page URL. Other websites and other users on the machine can't read your code through it.
+- It starts lazily the first time a diagram is saved, and stops when the agent session ends (the MCP process exits).
+- **Endpoints:**
+  - the built diagram page
+  - the current `graph.json` and its staleness
+  - **code snippets for an anchor** (read from disk, restricted to files inside the project, using the same safe-path check as `save_architecture`)
+  - **"open in editor"** (below)
+- **Opening the browser:** after a successful `save_architecture`, the server opens the page with the OS default browser (`open` on macOS, `xdg-open` on Linux, `start` on Windows). The tool result also includes the URL, so the agent can tell you where it is if the tab didn't appear.
+- **Refreshes:** if the page is already open, it notices the new `graph.json` (it polls every few seconds) and redraws, instead of opening a second tab.
+
+### 5i. Phase 4: reuse the extension's diagram UI (`packages/vscode-extension/webview-ui`)
+- The page **is the extension's React diagram** (React Flow + ELK + Shiki code drawer), not a second copy. It already has a "browser preview" mode; that mode gets a real connection to the viewer server instead of fake sample data.
+- **In the browser, the toolbar shows only what works without an API key:**
+  - **Kept:** the diagram, drill-down, the code drawer, the staleness banner, the editor picker
+  - **Hidden:** Analyze / Refresh (the agent does those), the provider and API-key settings, PR diff
+  - **Changed:** the built-in quiz button becomes **"Quiz me on this"** (§5k)
+- The built page is copied into the npm package at build time (`packages/mcp/viewer/`). Its size is dominated by the syntax-highlighting grammars, so I'll measure the package and tell you before publishing.
+
+### 5j. Phase 4: open in editor
+- When the viewer starts, the server checks which editors are installed:
+  - their command-line launchers (`code`, `cursor`, `antigravity`)
+  - on macOS, also the apps in `/Applications`
+- The page shows a dropdown of the editors found, defaulting to the first one, and remembers your choice in the browser.
+- **"Open in editor"** asks the server to run the editor's launcher with `-g <file>:<line>`. If there's no launcher on PATH, the page falls back to the editor's link scheme (e.g. `vscode://file/<path>:<line>`, `cursor://file/...`), which your browser may ask to confirm the first time.
+- I'll confirm the exact launcher name and link scheme for Antigravity during testing rather than assume them.
+
+### 5k. Phase 4: quiz in chat
+- **"Quiz me on this"** in the code drawer copies a prompt and shows "Copied. Paste it into your agent." For example:
+  *"Use arch-swarm to quiz me on the "Checkout page" component (id: checkout-page). Ask 3 questions one at a time, wait for each answer, then tell me what I got right and wrong with the code that shows it."*
+- A **second skill, `arch-swarm-quiz`**, installed by the same `install-skill`. It tells the agent how to run the quiz:
+  1. look up the component with `find_component` / `get_dependencies`
+  2. read its anchored code
+  3. ask one question at a time, mixing the existing quiz types (where is X, trace the flow, what breaks if this changes, which component is this snippet from)
+  4. mark each answer against the real code
+  5. give a short score at the end
+- The extension's own quiz is unchanged.
+
 ---
 
 ## 6. Release workflow (`.github/workflows/publish-extension.yml`)
@@ -402,6 +453,19 @@ job github-release       (needs build; permissions: contents write)
 | 3g | Phase 3 smoke tests in all 4 agents (§9c) | **You + me** | All pass |
 | 3h | Commit + push each step | Me | On `main` |
 
+**Phase 4 also comes before the first npm publish:**
+
+| # | Step | Who | Done when |
+|---|---|---|---|
+| 4a | Viewer server: token, localhost-only, snippet + open-in-editor endpoints, tests (§5h) | Me | `npm test` passes |
+| 4b | Diagram UI: browser-viewer mode connected to the server; agent-mode toolbar (§5i) | Me | Page works against a real project |
+| 4c | Auto-open after `save_architecture`; live redraw on refresh (§5h) | Me | Opens once; redraws on second save |
+| 4d | Editor detection + open-in-editor, with link-scheme fallback (§5j) | Me | Works with at least the editor you have |
+| 4e | "Quiz me on this" button + `arch-swarm-quiz` skill (§5k) | Me | Prompt copies; skill installs |
+| 4f | Bundle the page into the npm package; check package size | Me | Size reported to you |
+| 4g | Phase 4 smoke test in Claude Code (§9d) | **You + me** | Passes |
+| 4h | Commit + push each step | Me | On `main` |
+
 Steps 1–2 can happen alongside 3–7. Nothing gets pushed, tagged or published without your OK.
 
 ---
@@ -439,6 +503,13 @@ Before it's on npm, test with `node <repo>/packages/mcp/dist/index.js` in place 
 4. Change a file, then ask: *"Refresh the Arch Swarm diagram."* Pass when only the affected subsystem changes and `graph.prev.json` holds the old version.
 5. Note how much of the plan's usage a run takes on this repo, for the README.
 
+### 9d. Phase 4: browser viewer (Claude Code in a terminal is enough)
+1. In letterlah, re-run `install-skill` (it now also installs `arch-swarm-quiz`) and restart Claude Code.
+2. Ask it to build or refresh the diagram. Pass when a browser tab opens on its own showing the interactive diagram.
+3. Click a component. Pass when the code appears with the right lines highlighted, and "Open in editor" opens the file at that line.
+4. Click "Quiz me on this", paste the prompt into Claude Code, and answer. Pass when it asks one question at a time and marks your answers.
+5. Change a file and ask it to refresh. Pass when the open tab redraws instead of a new one opening.
+
 ---
 
 ## 10. Checking the release worked
@@ -466,6 +537,10 @@ Before it's on npm, test with `node <repo>/packages/mcp/dist/index.js` in place 
 | Big repos use a lot of the user's plan | Effort guidance in the skill; usage measured in §9c and stated in the README |
 | Cursor lists the skill twice (it reads both `.agents/skills` and `.claude/skills`) | Checked in §9c. If it happens, I'll ask you whether to drop one copy. |
 | Agent runs the skill without the MCP server set up | The skill checks first and shows the setup line |
+| Another program on your machine reads code through the viewer | Listens on 127.0.0.1 only; every request needs the random token; files restricted to the project |
+| Browser tab doesn't open (headless machine, SSH) | The URL is in the tool result, so the agent can show it to you |
+| Closing the tab loses it until the next save | Accepted for now (you chose auto-open only); an "open it" trigger can be added later |
+| npm package gets much bigger because of the page | Measured in step 4f before publishing |
 
 ---
 
