@@ -1,0 +1,148 @@
+# Releases Arch Swarm when a version tag (e.g. v0.1.0) is pushed:
+#   - the editor extension to Open VSX (Cursor, Antigravity, Windsurf, VSCodium)
+#   - the MCP server to npm as @changfazhi/arch-swarm-mcp
+#   - a GitHub Release with the .vsix attached (manual install, e.g. in VS Code)
+#
+# Versions: odd minor (0.1.x, 0.3.x) = pre-release, even minor (0.2.x) = release.
+# Setup (one-time):
+#   - repo secret OVSX_PAT (Open VSX access token)
+#   - npm: publish the first version by hand, then add a Trusted Publisher on npmjs.com
+#     pointing at this repo and this workflow file (publish-extension.yml), allowing `npm publish`.
+
+name: Publish release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      vsix: ${{ steps.meta.outputs.vsix }}
+      tgz: ${{ steps.pack.outputs.tgz }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check versions match the tag
+        id: meta
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          EXT_VERSION=$(node -p "require('./packages/vscode-extension/package.json').version")
+          MCP_VERSION=$(node -p "require('./packages/mcp/package.json').version")
+          if [ "$EXT_VERSION" != "$VERSION" ] || [ "$MCP_VERSION" != "$VERSION" ]; then
+            echo "::error::Tag $TAG does not match versions (extension $EXT_VERSION, mcp $MCP_VERSION)."
+            exit 1
+          fi
+          MINOR=$(echo "$VERSION" | cut -d. -f2)
+          if [ $((MINOR % 2)) -eq 1 ]; then PRERELEASE=true; else PRERELEASE=false; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "vsix=arch-swarm-$VERSION.vsix" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, pre-release: $PRERELEASE"
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+      - name: Package extension (.vsix)
+        working-directory: packages/vscode-extension
+        run: |
+          FLAGS=""
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then FLAGS="--pre-release"; fi
+          npx vsce package --no-dependencies $FLAGS -o "$GITHUB_WORKSPACE/${{ steps.meta.outputs.vsix }}"
+
+      - name: Pack MCP server (.tgz)
+        id: pack
+        run: |
+          TGZ=$(npm pack -w @changfazhi/arch-swarm-mcp --pack-destination "$GITHUB_WORKSPACE" | tail -n 1)
+          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
+          tar -tzf "$TGZ"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: |
+            ${{ steps.meta.outputs.vsix }}
+            ${{ steps.pack.outputs.tgz }}
+          if-no-files-found: error
+
+  publish-openvsx:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "::error::Repo secret OVSX_PAT is not set."; exit 1; fi
+          FLAGS=""
+          if [ "${{ needs.build.outputs.prerelease }}" = "true" ]; then FLAGS="--pre-release"; fi
+          npx ovsx publish --packagePath "${{ needs.build.outputs.vsix }}" $FLAGS
+
+  publish-npm:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) + provenance
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24' # ships npm >= 11.5.1, required for trusted publishing
+          registry-url: 'https://registry.npmjs.org'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Publish to npm (skips versions already on npm)
+        run: |
+          VERSION="${{ needs.build.outputs.version }}"
+          if npm view "@changfazhi/arch-swarm-mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "@changfazhi/arch-swarm-mcp@$VERSION is already on npm; skipping."
+            exit 0
+          fi
+          npm --version
+          npm publish "${{ needs.build.outputs.tgz }}" --access public --provenance
+
+  github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FLAGS=""
+          if [ "${{ needs.build.outputs.prerelease }}" = "true" ]; then FLAGS="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" "${{ needs.build.outputs.vsix }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Arch Swarm $GITHUB_REF_NAME" \
+            --generate-notes $FLAGS
