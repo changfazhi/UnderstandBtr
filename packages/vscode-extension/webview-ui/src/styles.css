@@ -238,7 +238,11 @@ body,
 
 /* Custom React Flow Node */
 .arch-node-card {
-  width: 280px;
+  /* width/height come from NODE_WIDTH/NODE_HEIGHT so the layout engine's routes match */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg-elevated);
   border: 1.5px solid var(--border-color);
   border-radius: 10px;
@@ -340,6 +344,7 @@ body,
 }
 
 .arch-node-footer {
+  margin-top: auto !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -408,6 +413,25 @@ body,
 .react-flow__edge-text {
   fill: var(--fg-primary);
   font-size: 11px;
+}
+
+/* Edge labels: HTML layer above the cards, in the slots ELK reserved for them */
+.react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
+
+.routed-edge-label {
+  position: absolute;
+  pointer-events: none;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgb(22 27 34 / var(--label-bg-opacity, 0.92));
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #cbd5e1;
 }
 
 /* Code Inspector Drawer */
